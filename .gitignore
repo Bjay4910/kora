@@ -1,0 +1,6 @@
+node_modules/
+dist/
+.cache/
+export/*.pdf
+export/screens/
+.DS_Store
