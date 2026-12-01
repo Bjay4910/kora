@@ -1,6 +1,7 @@
-node_modules/
-dist/
 .cache/
+.DS_Store
+dist/
 export/*.pdf
 export/screens/
-.DS_Store
+node_modules/
+export/verify-report.json

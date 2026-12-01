@@ -33,11 +33,12 @@ const RX = {
 
 export function createDemo({ onClose } = {}) {
   const reduced = prefersReducedMotion();
-  const delay = reduced ? 120 : 650;
+  const delay = reduced ? 120 : 550;
   let root = null;
   let state;
   let timers = [];
   let lastFocus = null;
+  let standaloneMode = false;
 
   const fresh = () => ({
     used: new Set(),
@@ -151,6 +152,7 @@ export function createDemo({ onClose } = {}) {
   // Tommy replies after a short typing indicator. parts: array of html strings.
   function tommy(parts, { sources = [], after } = {}) {
     state.busy = true;
+    root.dataset.busy = '1';
     const typing = add('<i></i><i></i><i></i>', 't typing');
     typing.setAttribute('aria-label', 'Tommy is typing');
     let i = 0;
@@ -160,9 +162,10 @@ export function createDemo({ onClose } = {}) {
         const p = parts[i++];
         const el = typeof p === 'function' ? p() : add(p, 't');
         el?.classList.add('in');
-        later(next, delay * 0.6);
+        later(next, delay * 0.5);
       } else {
         state.busy = false;
+        root.dataset.busy = '0';
         markSources(sources);
         renderChips();
         after?.();
@@ -520,6 +523,7 @@ export function createDemo({ onClose } = {}) {
   function open({ emergency = false, standalone = false } = {}) {
     if (root) return;
     lastFocus = document.activeElement;
+    standaloneMode = standalone;
     build(standalone);
     state = fresh();
     reset();
@@ -535,7 +539,7 @@ export function createDemo({ onClose } = {}) {
     root.remove();
     root = null;
     lastFocus?.focus?.();
-    onClose?.();
+    onClose?.({ standalone: standaloneMode });
   }
 
   return { open, close, isOpen: () => !!root };

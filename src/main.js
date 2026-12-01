@@ -31,9 +31,9 @@ async function start() {
 
   let deck;
   const demo = createDemo({
-    onClose: () => {
-      const i = slides.findIndex((s) => s.id === 'demo');
-      if (location.hash === '#demo') deck?.go(i);
+    onClose: ({ standalone }) => {
+      // after a /demo visit, land on the demo slide
+      if (standalone) deck?.go(slides.findIndex((s) => s.id === 'demo'));
     },
   });
 
@@ -54,7 +54,8 @@ async function start() {
 // Show the "Play video demo" button only if the video file actually loads.
 function probeVideo() {
   const btn = document.getElementById('video-btn');
-  if (!btn) return;
+  // eslint-disable-next-line no-undef
+  if (!btn || !__HAS_DEMO_VIDEO__) return;
   const v = document.createElement('video');
   v.preload = 'metadata';
   v.muted = true;

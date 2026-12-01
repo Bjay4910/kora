@@ -31,6 +31,8 @@ export default defineConfig(({ mode }) => ({
   // Relative base so the build works on GitHub Pages sub-paths and from file://
   base: './',
   plugins: [mode === 'offline' ? viteSingleFile() : null, optionalVideo()].filter(Boolean),
+  // build-time flag: show the "Play video demo" button only when the file exists
+  define: { __HAS_DEMO_VIDEO__: JSON.stringify(fs.existsSync(VIDEO)) },
   build: {
     outDir: process.env.OUT_DIR || 'dist',
     emptyOutDir: true,
