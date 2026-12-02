@@ -1,7 +1,7 @@
 // Simulated Kora chat demo. No backend, no network, nothing dials, texts or sends.
 import { sample as S, emailDraft, campus } from '../data/campus.js';
 import { brand } from '../content/brand.js';
-import { esc, badge, fitStage, isTypingTarget, prefersReducedMotion } from '../deck/util.js';
+import { esc, logo, fitStage, isTypingTarget, prefersReducedMotion } from '../deck/util.js';
 import { icon } from '../deck/icons.js';
 
 const K = brand.name;
@@ -128,8 +128,8 @@ export function createDemo({ onClose } = {}) {
             </span>
           </div>
           <header class="pf-head">
-            ${badge(48)}
-            <div class="pf-title"><b>${esc(K)}</b><small>Campus assistant</small></div>
+            ${logo(40)}
+            <div class="pf-title"><b>${esc(K)}</b><small>Student assistant</small></div>
             <button class="pf-icon" data-do="memory" aria-label="Manage memory">${icon('memory')}</button>
             <button class="pf-sos" data-do="sos" aria-label="Emergency (simulated)">SOS</button>
           </header>
@@ -701,7 +701,7 @@ export function createDemo({ onClose } = {}) {
     root.dataset.smsBusy = '0';
     closeSheets();
     setOfflineUI();
-    log().innerHTML = `<div class="pf-empty">${badge(84)}<p>Hi ${esc(S.student.name)}! Ask me anything about campus, in your own words.</p></div>`;
+    log().innerHTML = `<div class="pf-empty">${logo(84)}<p>Hi ${esc(S.student.name)}! Ask me anything about campus, in your own words.</p></div>`;
     root.querySelector('.pf-field input').value = '';
     markSources([]);
     renderChips();

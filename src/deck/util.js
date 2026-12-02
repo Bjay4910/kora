@@ -25,15 +25,18 @@ export const store = {
   },
 };
 
-// Original circular "K" badge (violet gradient, champagne ring). Not a college logo.
-// The same outline is extruded for the 3D badge (src/three/kit.js).
+// Kora logo (assets/kora-logo/kora-icon.svg). Imported through Vite, so it is
+// inlined as a data URI and the single-file offline build needs no network.
+// Used as an <img> so repeated copies never clash on SVG gradient ids.
+import koraIcon from '../../assets/kora-logo/kora-icon.svg';
+export const LOGO_URL = koraIcon;
+// The 3D scenes still extrude this K outline (src/three/kit.js).
 import { K_PATH } from './kpath.js';
 export { K_PATH };
-export const badgeSvg = () =>
-  `<svg viewBox="0 0 32 32" aria-hidden="true"><path d="${K_PATH}" fill="currentColor"/></svg>`;
 
-export const badge = (size = 48, label = `${brand.name} badge`) =>
-  `<span class="badge" style="--s:${size}px" role="img" aria-label="${esc(label)}">${badgeSvg()}</span>`;
+// size in px; extra = optional class, e.g. 'glow' for the soft violet halo
+export const logo = (size = 48, extra = '', label = `${brand.name} logo`) =>
+  `<img class="logo${extra ? ' ' + extra : ''}" src="${koraIcon}" width="${size}" height="${size}" style="--s:${size}px" alt="${esc(label)}" draggable="false">`;
 
 // Fit a fixed 1920x1080 stage element into the window.
 export function fitStage(el) {

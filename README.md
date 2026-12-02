@@ -66,7 +66,8 @@ Nothing in the demo sends, texts, dials or uses the network. There are no `tel:`
 ## Editing text
 
 - **Product name, tagline, subtitle, closing line, PDF filename**: `src/content/brand.js`
-- **Colors**: dark theme. `src/theme.js` is the only place colors are defined. CSS, the 3D scenes, the demo phone, the PDF and the favicon all read it. Champagne is used sparingly (badge ring, Approve buttons, key numbers, quote accent lines). Emergency red is used only for the emergency button, SOS controls and the emergency screen.
+- **Colors**: dark theme. `src/theme.js` is the only place colors are defined. CSS, the 3D scenes, the demo phone and the PDF all read it. Champagne is used sparingly (Approve buttons, key numbers, quote accent lines). Emergency red is used only for the emergency button, SOS controls and the emergency screen.
+- **Logo**: the files live in `assets/kora-logo/`: `kora-icon.svg` (app icon, used on the title and closing slides, the slide footer, the demo phone header and the PDF cover), `favicon.svg` (browser tab icon, linked from `index.html`), `kora-mark.svg` / `kora-mark-white.svg` (the K mark alone), `kora-logo-horizontal.svg` (icon + wordmark), plus PNG versions for use outside the deck. The SVGs are imported through Vite, so the offline single file inlines them and needs no network. Use them as they are: do not recolour or reshape them. The logo helper is `logo()` in `src/deck/util.js`.
 - **Type**: Instrument Serif for headings, Inter for text. Both are bundled from npm, so the offline file needs no internet.
 - **College-specific facts** (name, student count, Campus Safety number, alert system, blue lights, sources) and the **demo sample data** (fake student "Alex", schedule, menu, email draft, alerts): `src/data/campus.js`. To pitch another college, edit this one file.
 - **Slide copy, team names, speaker notes, target times, sources**: `src/content/slides.js`

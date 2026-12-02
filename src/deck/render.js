@@ -1,5 +1,5 @@
 // Turns slide data (src/content/slides.js) into HTML. One renderer per layout.
-import { esc, badge } from './util.js';
+import { esc, logo } from './util.js';
 import { icon } from './icons.js';
 import { team } from '../content/slides.js';
 import { brand } from '../content/brand.js';
@@ -26,7 +26,7 @@ const items = (arr = []) =>
 const layouts = {
   hook: (s) => `
     <div class="hook">
-      <div class="hook-brand ${rv()}">${badge(120)}<h1 class="mega">${esc(s.title)}</h1></div>
+      <div class="hook-brand ${rv()}">${logo(230, "glow")}<h1 class="mega">${esc(s.title)}</h1></div>
       <p class="tagline ${rv()}">${esc(s.tagline)}</p>
       <p class="subtitle ${rv()}">${esc(s.subtitle)}</p>
       <p class="hook-line ${rv()}">${esc(s.line)}</p>
@@ -106,7 +106,7 @@ const layouts = {
       <div class="devices ${rv()}" data-action="demo" role="button" tabindex="0" aria-label="Launch live demo">
         <div class="laptop">
           <div class="lap-screen">
-            <div class="mini-head">${badge(36)}<b>${esc(brand.name)}</b><span class="where">web</span></div>
+            <div class="mini-head">${logo(36)}<b>${esc(brand.name)}</b><span class="where">web</span></div>
             <div class="mini-chat">
               <div class="mb u">What's due this week?</div>
               <div class="mb t">ECON 201 problem set, Thursday. Want a study plan?</div>
@@ -117,7 +117,7 @@ const layouts = {
         </div>
         <div class="phone">
           <div class="ph-notch"></div>
-          <div class="mini-head">${badge(36)}<b>${esc(brand.name)}</b></div>
+          <div class="mini-head">${logo(36)}<b>${esc(brand.name)}</b></div>
           <div class="mini-chat">
             <div class="mb u">What's for dinner?</div>
             <div class="mb t">Dining hall (sample): pasta bar until 7:30 pm.</div>
@@ -133,7 +133,7 @@ const layouts = {
     <div class="full">
       ${kicker(s)}${title(s)}
       <div class="flow ${rv()}">
-        ${s.flow.map((f, i) => `${i ? `<span class="flow-arrow">${icon('arrow')}</span>` : ''}<div class="flow-node ${i === 1 ? 'hl' : ''}">${i === 1 ? badge(44) : icon(f.icon)}<span>${esc(f.name)}</span></div>`).join('')}
+        ${s.flow.map((f, i) => `${i ? `<span class="flow-arrow">${icon('arrow')}</span>` : ''}<div class="flow-node ${i === 1 ? 'hl' : ''}">${i === 1 ? logo(44) : icon(f.icon)}<span>${esc(f.name)}</span></div>`).join('')}
         <span class="flow-arrow">${icon('arrow')}</span>
         <div class="connectors">${s.connectors.map((c) => `<span>${esc(c)}</span>`).join('')}</div>
       </div>
@@ -189,7 +189,7 @@ const layouts = {
           ${team.map((name) => `<div class="member"><b>${esc(name)}</b></div>`).join('')}
         </section>
       </div>
-      <p class="close ${rv()}">${badge(64)}<span>${esc(s.close)}</span></p>
+      <p class="close ${rv()}"><span class="close-brand">${logo(92, "glow")}<span class="wordmark">${esc(brand.name)}</span></span><span class="close-sep" aria-hidden="true"></span><span>${esc(s.close)}</span></p>
     </div>`,
 
   table: (s) => `

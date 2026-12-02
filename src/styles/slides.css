@@ -121,7 +121,7 @@
 .hook-line { font-size: 22px; font-weight: 600; color: var(--text-dim); margin: 0; letter-spacing: 0.26em; text-transform: uppercase; }
 
 /* ---------- 2. problem ---------- */
-.layout-problem .col-left { max-width: 1020px; }
+.layout-problem .col-left { max-width: 860px; }
 .stat-lines .line.big { margin-bottom: 8px; }
 .quotes { display: grid; gap: 22px; margin-top: 36px; }
 .quote {
@@ -141,7 +141,9 @@
 .quotes.long .quote p { font-size: 42px; }
 .quotes.long { gap: 32px; max-width: 1500px; }
 
-.shot-wrap { position: absolute; right: 150px; top: 130px; width: 520px; height: 800px; }
+/* Screenshot area: right of an 860px text column (ends x=980). The image keeps
+   its own aspect ratio so the rounded border hugs the picture. */
+.shot-wrap { position: absolute; right: 110px; top: 70px; width: 780px; height: 880px; }
 .win {
   position: absolute;
   border-radius: 20px;
@@ -151,28 +153,28 @@
   box-shadow: 0 24px 50px -24px rgba(0, 0, 0, 0.7);
 }
 .win::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 30px; border-bottom: 1px solid var(--hair); }
-.win.w1 { width: 360px; height: 240px; left: -170px; top: 40px; transform: rotate(-6deg); animation: floaty 7s ease-in-out infinite; }
-.win.w2 { width: 300px; height: 200px; right: -110px; top: 470px; transform: rotate(5deg); animation: floaty 8s ease-in-out -2s infinite; }
-.win.w3 { width: 240px; height: 160px; left: -90px; bottom: 10px; transform: rotate(3deg); animation: floaty 6s ease-in-out -4s infinite; }
+.win.w1 { width: 360px; height: 240px; left: -60px; top: 10px; transform: rotate(-6deg); animation: floaty 7s ease-in-out infinite; }
+.win.w2 { width: 300px; height: 200px; right: -80px; top: 520px; transform: rotate(5deg); animation: floaty 8s ease-in-out -2s infinite; }
+.win.w3 { width: 240px; height: 160px; left: -40px; bottom: 30px; transform: rotate(3deg); animation: floaty 6s ease-in-out -4s infinite; }
 .shot {
   position: absolute;
-  inset: 60px 40px 40px 40px;
+  inset: 24px 20px 0 20px;
   margin: 0;
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  justify-content: center;
+  gap: 22px;
   align-items: center;
   animation: floaty 6s ease-in-out infinite;
 }
 .shot img, .shot-ph {
-  width: 100%;
-  flex: 1;
-  min-height: 0;
-  object-fit: contain;
   border-radius: 28px;
   box-shadow: 0 0 0 1px var(--hair-strong), 0 40px 90px -30px rgba(0, 0, 0, 0.8);
   transform: rotate(-3deg);
 }
+/* ~1.6x the old 473px: 740 x 762 at 1920x1080 (stage scales for smaller screens) */
+.shot img { display: block; width: 740px; max-width: 100%; height: auto; max-height: calc(100% - 70px); object-fit: contain; flex: none; }
+.shot-ph { width: 100%; flex: 1; min-height: 0; }
 .shot figcaption { background: rgba(var(--midnight-rgb), 0.85); border: 1px solid var(--hair); border-radius: 999px; padding: 8px 16px; font-size: 16px; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; color: var(--text-dim); }
 .shot-ph {
   background: var(--midnight);
@@ -421,6 +423,9 @@
 .member b { font-weight: 500; }
 .member:last-child { border-bottom: 0; }
 .close { display: flex; align-items: center; gap: 28px; font-family: var(--serif); font-size: 76px; font-weight: 400; line-height: 1; margin: 36px 0 0; letter-spacing: -0.015em; }
+.close-brand { display: inline-flex; align-items: center; gap: 22px; flex: none; }
+.close .wordmark { font-family: var(--serif); font-size: 92px; letter-spacing: -0.02em; }
+.close-sep { width: 1.5px; height: 72px; background: var(--hair-strong); flex: none; }
 
 /* ---------- backups ---------- */
 .qa { width: 100%; border-collapse: collapse; font-size: 28px; }

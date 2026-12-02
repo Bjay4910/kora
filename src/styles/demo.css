@@ -91,7 +91,7 @@
 .pf-head { display: flex; align-items: center; gap: 14px; padding: 10px 20px 12px; border-bottom: 1px solid var(--hair); }
 .pf-title { display: flex; flex-direction: column; line-height: 1.1; flex: 1; }
 .pf-title b { font-size: 28px; }
-.pf-title small { font-size: 18px; color: var(--text-muted); }
+.pf-title small { font-size: 20px; color: var(--text-muted); }
 .pf-icon {
   width: 52px;
   height: 52px;

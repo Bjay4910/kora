@@ -4,16 +4,12 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { brand } from './src/content/brand.js';
 import { campus } from './src/data/campus.js';
-import { colors } from './src/theme.js';
-import { K_PATH } from './src/deck/kpath.js';
 
-// Page title, description and favicon come from brand.js and theme.js.
-// Favicon: violet gradient badge with a thin champagne ring, like the deck's K badge.
+// Page title and description come from brand.js. The favicon is
+// assets/kora-logo/favicon.svg, inlined as a data URI at build time so the
+// single-file offline build has no separate favicon file.
 const favicon =
-  'data:image/svg+xml,' +
-  encodeURIComponent(
-    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${colors.violetStart}"/><stop offset=".5" stop-color="${colors.violet}"/><stop offset="1" stop-color="${colors.lavender}"/></linearGradient></defs><circle cx="16" cy="16" r="15" fill="url(#g)" stroke="${colors.champagne}" stroke-width="1"/><g transform="translate(4.4 4.4) scale(.725)"><path d="${K_PATH}" fill="${colors.white}"/></g></svg>`
-  );
+  'data:image/svg+xml,' + encodeURIComponent(fs.readFileSync(path.resolve('assets/kora-logo/favicon.svg'), 'utf8').trim());
 const htmlEsc = (t) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
 
 function brandHtml() {

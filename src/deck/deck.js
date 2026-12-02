@@ -1,5 +1,5 @@
 // Slide engine: navigation, keyboard, notes, timer, lite mode, fullscreen.
-import { esc, fmtTime, badge, fitStage, store, isTypingTarget, prefersReducedMotion } from './util.js';
+import { esc, fmtTime, logo, fitStage, store, isTypingTarget, prefersReducedMotion } from './util.js';
 import { renderSlide } from './render.js';
 import { brand } from '../content/brand.js';
 import { campus } from '../data/campus.js';
@@ -29,7 +29,7 @@ export function createDeck({ slides, backups, world, onOpenDemo, onPlayVideo, de
   app.innerHTML = `
     <div class="stage deck" id="stage">
       ${all.map((s, i) => renderSlide(s, i, { mainCount })).join('')}
-      <div class="chrome-brand">${badge(34)}<span>${esc(brand.name)} · ${esc(campus.eventName)}</span></div>
+      <div class="chrome-brand">${logo(34)}<span>${esc(brand.name)} · ${esc(campus.eventName)}</span></div>
       <div class="chrome-num" id="num" aria-live="polite"></div>
       <div class="progress" id="progress"></div>
     </div>

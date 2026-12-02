@@ -111,26 +111,10 @@ body.lite, body.no3d {
   z-index: 5;
 }
 
-/* ---------- K badge (original, not a college logo) ---------- */
-.badge {
-  --s: 48px;
-  width: var(--s);
-  height: var(--s);
-  border-radius: 50%;
-  /* violet gradient, thin champagne ring, top highlight */
-  background:
-    radial-gradient(circle at 32% 24%, rgba(var(--white-rgb), 0.32), transparent 48%),
-    var(--fill-badge);
-  color: var(--white);
-  box-shadow:
-    0 0 0 max(1px, calc(var(--s) * 0.03)) var(--champagne),
-    inset 0 0 0 max(1px, calc(var(--s) * 0.02)) rgba(var(--white-rgb), 0.18),
-    0 calc(var(--s) * 0.12) calc(var(--s) * 0.3) rgba(0, 0, 0, 0.45);
-  display: inline-grid;
-  place-items: center;
-  flex: none;
-}
-.badge svg { width: 56%; height: 56%; display: block; }
+/* ---------- Kora logo (assets/kora-logo/kora-icon.svg, never recoloured) ---------- */
+.logo { --s: 48px; width: var(--s); height: var(--s); display: block; flex: none; user-select: none; }
+/* soft violet glow for the title and closing slides */
+.logo.glow { filter: drop-shadow(0 0 calc(var(--s) * 0.22) rgba(var(--violet-rgb), 0.55)) drop-shadow(0 calc(var(--s) * 0.08) calc(var(--s) * 0.2) rgba(0, 0, 0, 0.45)); }
 
 /* ---------- overlays outside the stage (not scaled) ---------- */
 .notes {
