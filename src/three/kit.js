@@ -4,21 +4,25 @@ import * as THREE from 'three';
 import { hex, colors } from '../theme.js';
 import { K_PATH } from '../deck/kpath.js';
 
-// Scene colors, all from the theme palette (src/theme.js).
+// Scene colors, all from the theme palette (src/theme.js). Keys name the role
+// in the midnight world: muted lavender buildings, champagne accents, pearl objects.
 export const C = {
   violet: hex.violet,
   violetDeep: hex.violetDeep,
-  violetSoft: hex.violetSoft,
-  lilac: hex.lilac,
-  peach: hex.peach,
-  peachSoft: hex.peachSoft,
+  violetSoft: hex.ground, // grounds, island tops
+  snow: hex.snow,
+  stage: hex.stage,
+  lilac: hex.lavenderSoft, // buildings
+  lavender: hex.lavender,
+  champagne: hex.champagne,
+  champagneSoft: hex.champagneSoft,
   mint: hex.mint,
-  mintSoft: hex.mintSoft,
-  mist: hex.mist,
-  white: hex.white,
-  ink: hex.ink,
-  inkMuted: hex.inkMuted,
-  line: hex.line,
+  mintSoft: hex.mintTint,
+  mist: hex.textMuted, // secondary objects
+  white: hex.text, // pearl objects, lit screens
+  ink: hex.bezel, // device bodies
+  inkMuted: hex.raised, // poles, stems
+  line: hex.textMuted,
 };
 export { colors };
 
@@ -61,12 +65,12 @@ function kShape(size) {
   return shape;
 }
 
-// Original circular "K" badge: violet disc, peach glowing rim (not a college logo).
+// Original circular "K" badge: violet disc, thin champagne rim (not a college logo).
 export function makeBadge(radius = 1) {
   const g = new THREE.Group();
   const disc = mesh(new THREE.CylinderGeometry(radius, radius, radius * 0.3, 32), mat(C.violet), [], g);
   disc.rotation.x = Math.PI / 2;
-  const rim = mesh(new THREE.TorusGeometry(radius * 0.95, radius * 0.06, 6, 40), mat(C.peach, { emissive: C.peach, emissiveIntensity: 0.8 }), [0, 0, 0], g);
+  const rim = mesh(new THREE.TorusGeometry(radius * 0.97, radius * 0.035, 6, 48), mat(C.champagne, { emissive: C.champagne, emissiveIntensity: 0.35 }), [0, 0, 0], g);
   rim.scale.z = 1.4;
   const kGeo = new THREE.ExtrudeGeometry(kShape(radius * 1.25), { depth: radius * 0.1, bevelEnabled: false });
   // "K" on both faces so it reads while spinning
@@ -112,7 +116,7 @@ export function tree(h = 2, color = C.mint) {
   return g;
 }
 
-export function points(count, spread, { color = C.violet, size = 0.08, opacity = 0.5, center = [0, 0, 0] } = {}) {
+export function points(count, spread, { color = C.lavender, size = 0.08, opacity = 0.5, center = [0, 0, 0] } = {}) {
   const pos = new Float32Array(count * 3);
   for (let i = 0; i < count; i++) {
     pos[i * 3] = center[0] + (Math.random() - 0.5) * spread[0];

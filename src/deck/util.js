@@ -25,7 +25,7 @@ export const store = {
   },
 };
 
-// Original circular "K" badge (violet circle, peach glow). Not a college logo.
+// Original circular "K" badge (violet gradient, champagne ring). Not a college logo.
 // The same outline is extruded for the 3D badge (src/three/kit.js).
 import { K_PATH } from './kpath.js';
 export { K_PATH };

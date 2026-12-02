@@ -106,7 +106,7 @@ const layouts = {
       <div class="devices ${rv()}" data-action="demo" role="button" tabindex="0" aria-label="Launch live demo">
         <div class="laptop">
           <div class="lap-screen">
-            <div class="mini-head">${badge(36)}<b>${esc(brand.name)}</b><span>web</span></div>
+            <div class="mini-head">${badge(36)}<b>${esc(brand.name)}</b><span class="where">web</span></div>
             <div class="mini-chat">
               <div class="mb u">What's due this week?</div>
               <div class="mb t">ECON 201 problem set, Thursday. Want a study plan?</div>

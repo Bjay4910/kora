@@ -424,7 +424,7 @@ export function createDemo({ onClose } = {}) {
   function setOfflineUI() {
     const btn = root.querySelector('.pf-plane');
     btn.setAttribute('aria-pressed', state.offline ? 'true' : 'false');
-    root.querySelector('.net-label').textContent = state.offline ? '' : '5G'; // the peach switch shows airplane mode
+    root.querySelector('.net-label').textContent = state.offline ? '' : '5G'; // the champagne switch shows airplane mode
     root.querySelector('.phone-frame').classList.toggle('offline', state.offline);
   }
   function togglePlane() {

@@ -66,7 +66,8 @@ Nothing in the demo sends, texts, dials or uses the network. There are no `tel:`
 ## Editing text
 
 - **Product name, tagline, subtitle, closing line, PDF filename**: `src/content/brand.js`
-- **Colors**: `src/theme.js` is the only place colors are defined. CSS, the 3D scenes, the demo phone, the PDF and the favicon all read it. Emergency red is used only for the emergency button and emergency screen.
+- **Colors**: dark theme. `src/theme.js` is the only place colors are defined. CSS, the 3D scenes, the demo phone, the PDF and the favicon all read it. Champagne is used sparingly (badge ring, Approve buttons, key numbers, quote accent lines). Emergency red is used only for the emergency button, SOS controls and the emergency screen.
+- **Type**: Instrument Serif for headings, Inter for text. Both are bundled from npm, so the offline file needs no internet.
 - **College-specific facts** (name, student count, Campus Safety number, alert system, blue lights, sources) and the **demo sample data** (fake student "Alex", schedule, menu, email draft, alerts): `src/data/campus.js`. To pitch another college, edit this one file.
 - **Slide copy, team names, speaker notes, target times, sources**: `src/content/slides.js`
 - **Prototype test results** (backup B6): `src/content/testResults.js`. Every value starts as `null`. The "Prototype test results" panel appears only once values are filled in, and only filled rows are shown.

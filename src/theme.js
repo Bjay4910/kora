@@ -1,17 +1,26 @@
 // ============================================================================
-// THE PALETTE. Every color in the deck, demo, 3D scenes and PDF comes from here.
-// CSS reads these as custom properties (applyTheme), Three.js reads `hex`.
-// Emergency red is reserved for the emergency button and emergency screen.
+// THE PALETTE (dark theme). Every color in the deck, demo, 3D scenes, PDF and
+// favicon comes from here. CSS reads these as custom properties (applyTheme),
+// Three.js reads `hex`.
+// Champagne is used sparingly: badge ring, Approve buttons, key numbers and
+// the accent line on quotes.
+// Emergency red is reserved for the emergency button, SOS controls and the
+// emergency screen.
 // ============================================================================
 
 export const palette = {
-  violet: '#6D5BD0', // primary
-  mist: '#F5F3FF', // background
-  ink: '#1E1B3A', // text, dark surfaces, shadows
-  peach: '#FFB38A', // warm accent (never text on light)
-  mint: '#6FE0BE', // success (icon fills, ink text on top)
-  emergency: '#C62F2F', // ONLY the emergency button and screen
-  white: '#FFFFFF',
+  midnight: '#0D0B1E', // page background
+  surface: '#16132E', // cards, panels
+  raised: '#1F1B3D', // raised surfaces, Kora's chat bubbles
+  text: '#F5F3FA', // body text
+  textMuted: '#A9A5C4', // secondary text
+  violet: '#6C4DF5', // primary fill: buttons, student bubbles
+  violetStart: '#7C5CFF', // gradient start (badges, highlights)
+  lavender: '#B79CFF', // accent and highlight; gradient end; 3D light
+  champagne: '#E8C98B', // sparing accent
+  mint: '#6FE0BE', // success
+  emergency: '#C62F2F', // ONLY emergency button, SOS controls and screen
+  white: '#FFFFFF', // text on violet and red fills
 };
 
 const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
@@ -22,17 +31,21 @@ export const mix = (a, b, t) => toHex(rgb(a).map((v, i) => v + (rgb(b)[i] - v) *
 const P = palette;
 // Tints derived from the palette (no new hues).
 export const tones = {
-  inkMuted: mix(P.ink, P.mist, 0.28), // secondary text, AA on mist and white
-  line: mix(P.ink, P.mist, 0.84), // borders
-  lineSoft: mix(P.ink, P.mist, 0.92),
-  violetDeep: mix(P.violet, P.ink, 0.38), // hover, violet text on tints
-  violetSoft: mix(P.violet, P.mist, 0.84), // bubbles, chips
-  lilac: mix(P.violet, P.mist, 0.6), // 3D buildings
-  peachSoft: mix(P.peach, P.white, 0.6),
-  mintSoft: mix(P.mint, P.white, 0.7),
-  emergencySoft: mix(P.emergency, P.white, 0.88),
-  sky: mix(P.violet, P.mist, 0.82), // 3D background top
-  dusk: mix(P.peach, P.mist, 0.58), // 3D background bottom
+  bezel: mix(P.midnight, '#000000', 0.45), // device frames
+  violetDeep: mix(P.violet, P.midnight, 0.45), // gradient end on fills
+  violetTint: mix(P.violet, P.surface, 0.8), // subtle violet surface
+  lavenderSoft: mix(P.lavender, P.raised, 0.55), // 3D buildings
+  champagneSoft: mix(P.champagne, P.raised, 0.55), // 3D accents
+  champagneTint: mix(P.champagne, P.surface, 0.86), // offline / saved banners
+  mintTint: mix(P.mint, P.surface, 0.84), // success surfaces
+  emergencyTint: mix(P.emergency, P.surface, 0.8), // emergency surfaces
+  // 3D world
+  sky: mix(P.violet, P.midnight, 0.86), // sky, top
+  horizon: mix(P.lavender, P.midnight, 0.8), // sky, near the horizon
+  fog: mix(P.violet, P.midnight, 0.9),
+  ground: mix(P.raised, P.violet, 0.12),
+  snow: mix(P.textMuted, P.raised, 0.7), // moonlit snow
+  stage: mix(P.raised, P.midnight, 0.3), // demo platform
 };
 
 export const colors = { ...P, ...tones };

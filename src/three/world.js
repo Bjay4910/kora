@@ -4,17 +4,19 @@
 import * as THREE from 'three';
 import { SCENES } from './scenes.js';
 import { points, easeInOut, C, colors } from './kit.js';
+import { hex } from '../theme.js';
 
-// Soft violet-to-peach sky behind every scene.
+// Midnight sky: deep at the top, a faint lavender haze at the horizon.
 function skyTexture() {
   const c = document.createElement('canvas');
   c.width = 4;
   c.height = 256;
   const x = c.getContext('2d');
   const g = x.createLinearGradient(0, 0, 0, 256);
-  g.addColorStop(0, colors.sky);
-  g.addColorStop(0.55, colors.mist);
-  g.addColorStop(1, colors.dusk);
+  g.addColorStop(0, colors.midnight);
+  g.addColorStop(0.5, colors.sky);
+  g.addColorStop(0.78, colors.horizon);
+  g.addColorStop(1, colors.fog);
   x.fillStyle = g;
   x.fillRect(0, 0, 4, 256);
   const t = new THREE.CanvasTexture(c);
@@ -48,13 +50,13 @@ export function createWorld(canvas, { reduced = false } = {}) {
 
   const scene = new THREE.Scene();
   scene.background = skyTexture();
-  scene.fog = new THREE.Fog(C.mist, 30, 70);
-  // sky light from above, ink-violet from below: soft ink shadows on flat-shaded faces
-  scene.add(new THREE.HemisphereLight(C.white, C.violetDeep, 1.5));
-  const fill = new THREE.DirectionalLight(C.peach, 0.7);
+  scene.fog = new THREE.Fog(hex.fog, 26, 68);
+  // lavender sky light from above, midnight from below; champagne fill and a lavender key
+  scene.add(new THREE.HemisphereLight(C.lavender, hex.midnight, 1.25));
+  const fill = new THREE.DirectionalLight(C.champagne, 0.9);
   fill.position.set(-10, 4, 8);
   scene.add(fill);
-  const sun = new THREE.DirectionalLight(C.white, 1.5);
+  const sun = new THREE.DirectionalLight(C.lavender, 1.3);
   sun.position.set(8, 18, 12);
   scene.add(sun);
   scene.add(sun.target);

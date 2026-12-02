@@ -12,7 +12,7 @@ function campus() {
   const g = new THREE.Group();
   const ground = mesh(new THREE.CircleGeometry(34, 24), mat(C.violetSoft), [0, 0, 0], g);
   ground.rotation.x = -Math.PI / 2;
-  const path = mesh(new THREE.PlaneGeometry(2.2, 22), mat(C.peachSoft), [0, 0.01, 2], g);
+  const path = mesh(new THREE.PlaneGeometry(2.2, 22), mat(C.champagneSoft), [0, 0.01, 2], g);
   path.rotation.x = -Math.PI / 2;
 
   // buildings in an arc behind the devices
@@ -80,14 +80,14 @@ function campus() {
   dev.position.set(0, 0, 3);
   g.add(dev);
 
-  const lamp = new THREE.PointLight(C.peach, 0, 16, 1.6);
+  const lamp = new THREE.PointLight(C.champagne, 0, 16, 1.6);
   lamp.position.set(0, 2.5, 4.5);
   g.add(lamp);
   const stars = points(500, [80, 30, 40], { size: 0.09, opacity: 0.5, color: C.white, center: [0, 22, -18] });
   g.add(stars);
 
   const col = new THREE.Color();
-  const warm = new THREE.Color(C.peach);
+  const warm = new THREE.Color(C.champagne);
   const accent = new THREE.Color(C.violet);
   return {
     group: g,
@@ -113,14 +113,14 @@ function campus() {
 function problem() {
   const g = new THREE.Group();
   const wins = [];
-  const panelMat = mat(C.white);
-  const barMat = mat(C.lilac);
+  const panelMat = mat(C.lilac);
+  const barMat = mat(C.violetSoft);
   for (let i = 0; i < 9; i++) {
     const w = new THREE.Group();
     const W = rand(2.4, 3.6), H = W * 0.65;
     mesh(new THREE.BoxGeometry(W, H, 0.08), panelMat, [], w);
     mesh(new THREE.BoxGeometry(W, 0.3, 0.1), barMat, [0, H / 2 - 0.15, 0.01], w);
-    for (let k = 0; k < 3; k++) mesh(new THREE.CircleGeometry(0.06, 8), mat(k === 0 ? C.peach : C.inkMuted), [-W / 2 + 0.2 + k * 0.18, H / 2 - 0.15, 0.07], w);
+    for (let k = 0; k < 3; k++) mesh(new THREE.CircleGeometry(0.06, 8), mat(k === 0 ? C.champagne : C.inkMuted), [-W / 2 + 0.2 + k * 0.18, H / 2 - 0.15, 0.07], w);
     w.position.set(rand(-1, 12), rand(-4, 4.5), rand(-8, -1));
     w.rotation.set(rand(-0.2, 0.2), rand(-0.5, 0.1), rand(-0.1, 0.1));
     w.userData = { y: w.position.y, s: rand(0.4, 0.9), p: rand(0, 6) };
@@ -184,7 +184,7 @@ function meet() {
       badge.position.y += Math.sin(t * 1.5) * 0.12 * k;
       dots.forEach((d, i) => {
         d.position.y = Math.max(0, Math.sin(t * 5 - i * 0.7)) * 0.25 * (1 - k * 0.7);
-        d.material = k > 0.9 && i === 1 ? mat(C.peach) : mat(C.lilac);
+        d.material = k > 0.9 && i === 1 ? mat(C.champagne) : mat(C.lilac);
       });
       bubble.rotation.y = Math.sin(t * 0.5) * 0.06;
       sparks.rotation.z = t * 0.03;
@@ -205,13 +205,13 @@ function islands() {
     (p) => { for (let i = 0; i < 3; i++) mesh(new THREE.BoxGeometry(0.9 - i * 0.1, 0.18, 0.6), mat(i % 2 ? C.white : C.violet), [0, 0.35 + i * 0.19, 0], p); },
     (p) => { const b = mesh(new THREE.SphereGeometry(0.45, 8, 4, 0, Math.PI * 2, 0, Math.PI / 2), mat(C.white), [0, 0.25, 0], p); b.rotation.x = Math.PI; b.position.y = 0.7; },
     (p) => { const b = building(0.9, 1, 0.8, { color: C.white, roofColor: C.violet }); b.position.y = 0.25; p.add(b); },
-    (p) => { const b = building(0.7, 0.8, 0.7, { color: C.mist, roofColor: C.peach }); b.position.set(-0.2, 0.25, 0); p.add(b); const t = tree(1); t.position.set(0.45, 0.25, 0.2); p.add(t); },
-    (p) => { mesh(new THREE.CylinderGeometry(0.06, 0.06, 1.4, 5), mat(C.inkMuted), [0, 0.95, 0], p); const f = mesh(new THREE.BoxGeometry(0.6, 0.35, 0.04), mat(C.peach), [0.3, 1.45, 0], p); f.userData.flag = true; },
-    (p) => { for (let i = 0; i < 3; i++) { mesh(new THREE.CylinderGeometry(0.12, 0.16, 0.45, 6), mat(i === 1 ? C.violet : C.mint), [-0.35 + i * 0.35, 0.5, 0], p); mesh(new THREE.SphereGeometry(0.13, 8, 6), mat(C.peachSoft), [-0.35 + i * 0.35, 0.85, 0], p); } },
+    (p) => { const b = building(0.7, 0.8, 0.7, { color: C.mist, roofColor: C.champagne }); b.position.set(-0.2, 0.25, 0); p.add(b); const t = tree(1); t.position.set(0.45, 0.25, 0.2); p.add(t); },
+    (p) => { mesh(new THREE.CylinderGeometry(0.06, 0.06, 1.4, 5), mat(C.inkMuted), [0, 0.95, 0], p); const f = mesh(new THREE.BoxGeometry(0.6, 0.35, 0.04), mat(C.champagne), [0.3, 1.45, 0], p); f.userData.flag = true; },
+    (p) => { for (let i = 0; i < 3; i++) { mesh(new THREE.CylinderGeometry(0.12, 0.16, 0.45, 6), mat(i === 1 ? C.violet : C.mint), [-0.35 + i * 0.35, 0.5, 0], p); mesh(new THREE.SphereGeometry(0.13, 8, 6), mat(C.champagneSoft), [-0.35 + i * 0.35, 0.85, 0], p); } },
   ];
   const isles = props.map((prop, i) => {
     const p = new THREE.Group();
-    mesh(new THREE.CylinderGeometry(1.25, 1.05, 0.45, 7), mat(i % 2 ? C.peachSoft : C.violetSoft), [0, 0, 0], p);
+    mesh(new THREE.CylinderGeometry(1.25, 1.05, 0.45, 7), mat(i % 2 ? C.champagneSoft : C.violetSoft), [0, 0, 0], p);
     const rock = mesh(new THREE.ConeGeometry(1.05, 1.6, 7), mat(C.lilac), [0, -1.02, 0], p);
     rock.rotation.x = Math.PI;
     prop(p);
@@ -240,13 +240,13 @@ function islands() {
 // ---------- 5. snowy campus with a glowing alert ----------
 function snow() {
   const g = new THREE.Group();
-  const ground = mesh(new THREE.CircleGeometry(30, 20), mat(C.white), [], g);
+  const ground = mesh(new THREE.CircleGeometry(30, 20), mat(C.snow), [], g);
   ground.rotation.x = -Math.PI / 2;
   const blds = [[-7, -8, 5, 5], [-1, -11, 6, 7], [6, -9, 5, 5.5], [11, -4, 4, 4]];
   for (const [x, z, w, h] of blds) {
     const b = building(w, h, 4, { roof: false, color: C.lilac });
-    mesh(new THREE.BoxGeometry(w + 0.3, 0.35, 4.3), mat(C.white), [0, h + 0.17, 0], b);
-    for (let i = 0; i < Math.floor(w / 1.2); i++) mesh(new THREE.PlaneGeometry(0.45, 0.6), new THREE.MeshBasicMaterial({ color: Math.random() > 0.4 ? C.peach : C.violetDeep }), [-w / 2 + 0.8 + i * 1.2, h * 0.55, 2.01], b);
+    mesh(new THREE.BoxGeometry(w + 0.3, 0.35, 4.3), mat(C.snow), [0, h + 0.17, 0], b);
+    for (let i = 0; i < Math.floor(w / 1.2); i++) mesh(new THREE.PlaneGeometry(0.45, 0.6), new THREE.MeshBasicMaterial({ color: Math.random() > 0.4 ? C.champagne : C.violetDeep }), [-w / 2 + 0.8 + i * 1.2, h * 0.55, 2.01], b);
     b.position.set(x, 0, z);
     g.add(b);
   }
@@ -261,16 +261,16 @@ function snow() {
     mesh(new THREE.CylinderGeometry(0.08, 0.1, 2.4, 6), mat(C.inkMuted), [x, 1.2, z], g);
     mesh(new THREE.SphereGeometry(0.2, 8, 6), glow(C.violet, 2.2), [x, 2.5, z], g);
   }
-  // alert beacon (soft peach: emergency red is kept for the emergency button and screen)
+  // alert beacon (champagne: emergency red is kept for the emergency button and screen)
   const beacon = new THREE.Group();
   mesh(new THREE.CylinderGeometry(0.12, 0.16, 3.4, 6), mat(C.inkMuted), [0, 1.7, 0], beacon);
-  const bulb = mesh(new THREE.IcosahedronGeometry(0.55, 1), glow(C.peach, 1.4), [0, 3.7, 0], beacon);
-  const ringMat = new THREE.MeshBasicMaterial({ color: C.peach, transparent: true, opacity: 0.6, side: THREE.DoubleSide, depthWrite: false });
+  const bulb = mesh(new THREE.IcosahedronGeometry(0.55, 1), glow(C.champagne, 1.4), [0, 3.7, 0], beacon);
+  const ringMat = new THREE.MeshBasicMaterial({ color: C.champagne, transparent: true, opacity: 0.6, side: THREE.DoubleSide, depthWrite: false });
   const rings = [0, 1].map(() => {
     const r = mesh(new THREE.RingGeometry(0.7, 0.85, 32), ringMat.clone(), [0, 3.7, 0], beacon);
     return r;
   });
-  const light = new THREE.PointLight(C.peach, 18, 14, 1.6);
+  const light = new THREE.PointLight(C.champagne, 18, 14, 1.6);
   light.position.set(0, 3.7, 0.5);
   beacon.add(light);
   beacon.position.set(3, 0, -1);
@@ -307,13 +307,13 @@ function snow() {
 // ---------- 6. demo: soft stage behind the device frames ----------
 function demo() {
   const g = new THREE.Group();
-  const plat = mesh(new THREE.CylinderGeometry(7, 7.5, 0.4, 32), mat(C.white), [3, -4.5, -3], g);
-  const ring = mesh(new THREE.TorusGeometry(7.1, 0.06, 6, 64), glow(C.peach, 1), [3, -4.25, -3], g);
+  const plat = mesh(new THREE.CylinderGeometry(7, 7.5, 0.4, 32), mat(C.stage), [3, -4.5, -3], g);
+  const ring = mesh(new THREE.TorusGeometry(7.1, 0.06, 6, 64), glow(C.champagne, 1), [3, -4.25, -3], g);
   ring.rotation.x = Math.PI / 2;
   const shapes = [];
   for (let i = 0; i < 9; i++) {
     const geo = i % 3 === 0 ? new THREE.IcosahedronGeometry(rand(0.4, 0.8), 0) : i % 3 === 1 ? new THREE.OctahedronGeometry(rand(0.4, 0.7), 0) : new THREE.TetrahedronGeometry(rand(0.5, 0.8), 0);
-    const m = mesh(geo, mat(i % 2 ? C.violet : C.peach), [rand(-6, 12), rand(-3, 5), rand(-9, -3)], g);
+    const m = mesh(geo, mat(i % 2 ? C.violet : C.champagne), [rand(-6, 12), rand(-3, 5), rand(-9, -3)], g);
     m.userData = { y: m.position.y, r: rand(0.1, 0.4), p: rand(0, 6) };
     shapes.push(m);
   }
@@ -342,14 +342,14 @@ function network() {
   const nodes = [];
   for (let i = 0; i < 10; i++) {
     const a = -1.1 + (i / 9) * 2.2;
-    const n = mesh(new THREE.BoxGeometry(0.55, 0.55, 0.55), mat(i % 2 ? C.white : C.peach), [4 + Math.cos(a) * 5.5, Math.sin(a) * 4.5, -1 + Math.sin(i) * 1.5], g);
+    const n = mesh(new THREE.BoxGeometry(0.55, 0.55, 0.55), mat(i % 2 ? C.white : C.champagne), [4 + Math.cos(a) * 5.5, Math.sin(a) * 4.5, -1 + Math.sin(i) * 1.5], g);
     nodes.push(n);
   }
   const student = mesh(new THREE.SphereGeometry(0.5, 10, 8), mat(C.mint), [-4, 0, 0.5], g);
   const segs = [[student.position, core.position], [core.position, engine.position], ...nodes.map((n) => [engine.position, n.position])];
   const lineGeo = new THREE.BufferGeometry().setFromPoints(segs.flat());
   g.add(new THREE.LineSegments(lineGeo, new THREE.LineBasicMaterial({ color: C.lilac, transparent: true, opacity: 0.8 })));
-  const pulses = segs.map((s, i) => ({ s, m: mesh(new THREE.SphereGeometry(0.1, 6, 4), glow(i < 2 ? C.peach : C.violet, 1.2), [], g), o: Math.random() }));
+  const pulses = segs.map((s, i) => ({ s, m: mesh(new THREE.SphereGeometry(0.1, 6, 4), glow(i < 2 ? C.champagne : C.violet, 1.2), [], g), o: Math.random() }));
   g.position.set(5, 1, -2);
   return {
     group: g,
@@ -375,7 +375,7 @@ function growth() {
   for (let s = 0; s < 5; s++) {
     const st = new THREE.Group();
     const n = 1 + s * 2;
-    for (let i = 0; i < n; i++) mesh(coinGeo, mat(i % 2 ? C.white : C.peachSoft), [rand(-0.04, 0.04), 0.08 + i * 0.17, rand(-0.04, 0.04)], st);
+    for (let i = 0; i < n; i++) mesh(coinGeo, mat(i % 2 ? C.white : C.champagneSoft), [rand(-0.04, 0.04), 0.08 + i * 0.17, rand(-0.04, 0.04)], st);
     st.position.set(0 + s * 1.3, -0.6, -4 - s * 0.3);
     st.userData.n = n;
     g.add(st);
@@ -383,7 +383,7 @@ function growth() {
   }
   const face = glyphTexture('$5');
   const coin = new THREE.Group();
-  const rim = mesh(new THREE.CylinderGeometry(1.6, 1.6, 0.3, 32), mat(C.peach), [], coin);
+  const rim = mesh(new THREE.CylinderGeometry(1.6, 1.6, 0.3, 32), mat(C.champagne), [], coin);
   rim.rotation.x = Math.PI / 2;
   const faceMat = new THREE.MeshBasicMaterial({ map: face });
   mesh(new THREE.CircleGeometry(1.45, 32), faceMat, [0, 0, 0.16], coin);
@@ -423,7 +423,7 @@ function shield() {
   const orbit = new THREE.Group();
   for (let i = 0; i < 8; i++) {
     const a = (i / 8) * Math.PI * 2;
-    mesh(new THREE.OctahedronGeometry(0.22, 0), mat(i % 2 ? C.peach : C.mint), [Math.cos(a) * 3.6, Math.sin(a) * 0.5, Math.sin(a) * 3.6], orbit);
+    mesh(new THREE.OctahedronGeometry(0.22, 0), mat(i % 2 ? C.champagne : C.mint), [Math.cos(a) * 3.6, Math.sin(a) * 0.5, Math.sin(a) * 3.6], orbit);
   }
   g.add(orbit);
   g.add(points(200, [24, 14, 12], { size: 0.06, opacity: 0.45, center: [0, 0, -4] }));
@@ -447,11 +447,11 @@ function road() {
   const g = new THREE.Group();
   const stones = [];
   for (let i = 0; i < 5; i++) {
-    const st = mesh(new THREE.CylinderGeometry(1, 1.15, 0.4, 8), mat(i === 2 ? C.violet : i === 4 ? C.peach : C.lilac), [-6 + i * 3.3, -3 + i * 1.1, -2 - i * 0.6], g);
+    const st = mesh(new THREE.CylinderGeometry(1, 1.15, 0.4, 8), mat(i === 2 ? C.violet : i === 4 ? C.champagne : C.lilac), [-6 + i * 3.3, -3 + i * 1.1, -2 - i * 0.6], g);
     stones.push(st);
   }
   mesh(new THREE.CylinderGeometry(0.05, 0.05, 2, 5), mat(C.inkMuted), [7.2, 2.4, -4.4], g);
-  const flag = mesh(new THREE.BoxGeometry(0.9, 0.5, 0.04), mat(C.peach), [7.65, 3.1, -4.4], g);
+  const flag = mesh(new THREE.BoxGeometry(0.9, 0.5, 0.04), mat(C.champagne), [7.65, 3.1, -4.4], g);
   const hopper = makeBadge(0.45);
   g.add(hopper);
   g.add(points(220, [30, 16, 14], { size: 0.06, opacity: 0.45, center: [0, 0, -5] }));
