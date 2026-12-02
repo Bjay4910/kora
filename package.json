@@ -1,5 +1,5 @@
 {
-  "name": "tommy-ai-pitch",
+  "name": "kora-pitch",
   "version": "1.0.0",
   "scripts": {
     "dev": "vite",
@@ -9,7 +9,7 @@
     "pdf": "node scripts/pdf.mjs",
     "verify": "node scripts/verify.mjs"
   },
-  "description": "Tommy AI pitch deck and simulated demo",
+  "description": "Kora pitch deck and simulated demo",
   "dependencies": {
     "three": "^0.187.0"
   },

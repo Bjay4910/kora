@@ -1,3 +1,4 @@
+import { applyTheme } from './theme.js';
 import './styles/base.css';
 import './styles/slides.css';
 import './styles/demo.css';
@@ -7,6 +8,8 @@ import { createDeck } from './deck/deck.js';
 import { renderPrint } from './deck/print.js';
 import { createDemo } from './demo/demo.js';
 import { prefersReducedMotion } from './deck/util.js';
+
+applyTheme(); // palette -> CSS custom properties, before anything renders
 
 const VIDEO_SRC = 'media/demo-video.mp4'; // copied from assets/demo-video.mp4 at build time if present
 

@@ -1,17 +1,26 @@
 // Shared low-poly building blocks for the scenes.
 import * as THREE from 'three';
 
+import { hex, colors } from '../theme.js';
+import { K_PATH } from '../deck/kpath.js';
+
+// Scene colors, all from the theme palette (src/theme.js).
 export const C = {
-  maroon: 0x8b1a1a,
-  maroonDeep: 0x5e1010,
-  off: 0xf8f6f2,
-  black: 0x0b0a0a,
-  stone: 0x2a2323,
-  stoneLight: 0x3b3232,
-  warm: 0xffd8a3,
-  green: 0x2fa866,
-  red: 0xd32020,
+  violet: hex.violet,
+  violetDeep: hex.violetDeep,
+  violetSoft: hex.violetSoft,
+  lilac: hex.lilac,
+  peach: hex.peach,
+  peachSoft: hex.peachSoft,
+  mint: hex.mint,
+  mintSoft: hex.mintSoft,
+  mist: hex.mist,
+  white: hex.white,
+  ink: hex.ink,
+  inkMuted: hex.inkMuted,
+  line: hex.line,
 };
+export { colors };
 
 const matCache = new Map();
 export function mat(color, opts = {}) {
@@ -30,25 +39,45 @@ export function mesh(geo, material, [x = 0, y = 0, z = 0] = [], parent) {
   return m;
 }
 
-// Original circular "T" badge (not a college logo).
+// "K" outline from the shared SVG path (absolute M/H/V/L/h/v/l commands only).
+function kShape(size) {
+  const shape = new THREE.Shape();
+  const tokens = K_PATH.match(/[a-zA-Z]|-?\d*\.?\d+/g);
+  let x = 0, y = 0, cmd = '';
+  const k = size / 32;
+  const put = (first) => (first ? shape.moveTo((x - 16) * k, (16 - y) * k) : shape.lineTo((x - 16) * k, (16 - y) * k));
+  for (let i = 0; i < tokens.length; ) {
+    if (/[a-zA-Z]/.test(tokens[i])) cmd = tokens[i++];
+    const n = () => parseFloat(tokens[i++]);
+    if (cmd === 'z' || cmd === 'Z') break;
+    if (cmd === 'M' || cmd === 'L') { x = n(); y = n(); put(cmd === 'M'); if (cmd === 'M') cmd = 'L'; }
+    else if (cmd === 'l') { x += n(); y += n(); put(false); }
+    else if (cmd === 'H') { x = n(); put(false); }
+    else if (cmd === 'h') { x += n(); put(false); }
+    else if (cmd === 'V') { y = n(); put(false); }
+    else if (cmd === 'v') { y += n(); put(false); }
+    else i++;
+  }
+  return shape;
+}
+
+// Original circular "K" badge: violet disc, peach glowing rim (not a college logo).
 export function makeBadge(radius = 1) {
   const g = new THREE.Group();
-  const disc = mesh(new THREE.CylinderGeometry(radius, radius, radius * 0.3, 32), mat(C.maroon), [], g);
+  const disc = mesh(new THREE.CylinderGeometry(radius, radius, radius * 0.3, 32), mat(C.violet), [], g);
   disc.rotation.x = Math.PI / 2;
-  const rim = mesh(new THREE.TorusGeometry(radius * 0.92, radius * 0.06, 6, 40), mat(C.off), [0, 0, radius * 0.16], g);
-  rim.scale.z = 0.6;
-  const barGeo = new THREE.BoxGeometry(radius * 1.1, radius * 0.28, radius * 0.12);
-  const stemGeo = new THREE.BoxGeometry(radius * 0.3, radius * 0.95, radius * 0.12);
-  // "T" on both faces so it reads while spinning
-  for (const z of [radius * 0.17, -radius * 0.17]) {
-    mesh(barGeo, mat(C.off), [0, radius * 0.3, z], g);
-    mesh(stemGeo, mat(C.off), [0, -radius * 0.18, z], g);
-  }
+  const rim = mesh(new THREE.TorusGeometry(radius * 0.95, radius * 0.06, 6, 40), mat(C.peach, { emissive: C.peach, emissiveIntensity: 0.8 }), [0, 0, 0], g);
+  rim.scale.z = 1.4;
+  const kGeo = new THREE.ExtrudeGeometry(kShape(radius * 1.25), { depth: radius * 0.1, bevelEnabled: false });
+  // "K" on both faces so it reads while spinning
+  mesh(kGeo, mat(C.white), [0, 0, radius * 0.15], g);
+  const back = mesh(kGeo, mat(C.white), [0, 0, -radius * 0.15], g);
+  back.rotation.y = Math.PI;
   return g;
 }
 
 // Canvas texture with a big glyph, for number cubes and coins.
-export function glyphTexture(text, { bg = '#8B1A1A', fg = '#F8F6F2', size = 128, font = 800 } = {}) {
+export function glyphTexture(text, { bg = colors.violet, fg = colors.white, size = 128, font = 800 } = {}) {
   const c = document.createElement('canvas');
   c.width = c.height = size;
   const x = c.getContext('2d');
@@ -65,7 +94,7 @@ export function glyphTexture(text, { bg = '#8B1A1A', fg = '#F8F6F2', size = 128,
 }
 
 // Simple building with optional gable roof.
-export function building(w, h, d, { color = C.stone, roof = true, roofColor = C.stoneLight } = {}) {
+export function building(w, h, d, { color = C.lilac, roof = true, roofColor = C.violetDeep } = {}) {
   const g = new THREE.Group();
   mesh(new THREE.BoxGeometry(w, h, d), mat(color), [0, h / 2, 0], g);
   if (roof) {
@@ -76,14 +105,14 @@ export function building(w, h, d, { color = C.stone, roof = true, roofColor = C.
   return g;
 }
 
-export function tree(h = 2, color = 0x2b2626) {
+export function tree(h = 2, color = C.mint) {
   const g = new THREE.Group();
-  mesh(new THREE.CylinderGeometry(0.08, 0.1, h * 0.3, 5), mat(0x3a2c26), [0, h * 0.15, 0], g);
+  mesh(new THREE.CylinderGeometry(0.08, 0.1, h * 0.3, 5), mat(C.violetDeep), [0, h * 0.15, 0], g);
   mesh(new THREE.ConeGeometry(h * 0.3, h * 0.8, 6), mat(color), [0, h * 0.65, 0], g);
   return g;
 }
 
-export function points(count, spread, { color = C.off, size = 0.08, opacity = 0.8, center = [0, 0, 0] } = {}) {
+export function points(count, spread, { color = C.violet, size = 0.08, opacity = 0.5, center = [0, 0, 0] } = {}) {
   const pos = new Float32Array(count * 3);
   for (let i = 0; i < count; i++) {
     pos[i * 3] = center[0] + (Math.random() - 0.5) * spread[0];

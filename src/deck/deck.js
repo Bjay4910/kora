@@ -1,6 +1,8 @@
 // Slide engine: navigation, keyboard, notes, timer, lite mode, fullscreen.
 import { esc, fmtTime, badge, fitStage, store, isTypingTarget, prefersReducedMotion } from './util.js';
 import { renderSlide } from './render.js';
+import { brand } from '../content/brand.js';
+import { campus } from '../data/campus.js';
 
 const HELP = [
   ['→ / Space', 'Next slide'],
@@ -27,7 +29,7 @@ export function createDeck({ slides, backups, world, onOpenDemo, onPlayVideo, de
   app.innerHTML = `
     <div class="stage deck" id="stage">
       ${all.map((s, i) => renderSlide(s, i, { mainCount })).join('')}
-      <div class="chrome-brand">${badge(34)}<span>Tommy AI · Thomas College Innovation Challenge</span></div>
+      <div class="chrome-brand">${badge(34)}<span>${esc(brand.name)} · ${esc(campus.eventName)}</span></div>
       <div class="chrome-num" id="num" aria-live="polite"></div>
       <div class="progress" id="progress"></div>
     </div>
@@ -38,7 +40,7 @@ export function createDeck({ slides, backups, world, onOpenDemo, onPlayVideo, de
       <div class="help-card">
         <h3>Keyboard shortcuts</h3>
         ${HELP.map(([k, v]) => `<div><kbd>${esc(k)}</kbd>${esc(v)}</div>`).join('')}
-        <p style="color:var(--off-dim);margin:12px 0 0">Press ? or Esc to close.</p>
+        <p style="color:var(--text-dim);margin:12px 0 0">Press ? or Esc to close.</p>
       </div>
     </div>`;
 
@@ -129,7 +131,7 @@ export function createDeck({ slides, backups, world, onOpenDemo, onPlayVideo, de
     on = forced ? true : on;
     document.body.classList.toggle('lite', on);
     world?.setEnabled(!on);
-    store.set('tommy-lite', on ? '1' : '0');
+    store.set('kora-lite', on ? '1' : '0');
     if (!silent) toast(forced ? '3D unavailable: lite mode' : on ? 'Lite mode on (no 3D)' : '3D on');
   }
 
@@ -210,7 +212,7 @@ export function createDeck({ slides, backups, world, onOpenDemo, onPlayVideo, de
   go(start < 0 ? 0 : start, { instant: true });
 
   const params = new URLSearchParams(location.search);
-  const wantLite = params.has('lite') || store.get('tommy-lite') === '1' || !world;
+  const wantLite = params.has('lite') || store.get('kora-lite') === '1' || !world;
   setLite(wantLite, { silent: !!world });
 
   return { go, next, prev, get current() { return current; }, toast, setLite };

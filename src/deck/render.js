@@ -1,7 +1,10 @@
 // Turns slide data (src/content/slides.js) into HTML. One renderer per layout.
 import { esc, badge } from './util.js';
 import { icon } from './icons.js';
-import { team } from '../content/team.js';
+import { team } from '../content/slides.js';
+import { brand } from '../content/brand.js';
+import { campus } from '../data/campus.js';
+import { testResults, testResultLabels } from '../content/testResults.js';
 
 // Optional screenshot: resolved at build time; empty object if the file is missing.
 const shots = import.meta.glob('/assets/tc-tommy-screenshot.png', { eager: true, query: '?url', import: 'default' });
@@ -11,7 +14,8 @@ let d = 0; // reveal-order counter
 const rv = (extra = '') => `rv${extra ? ' ' + extra : ''}" style="--d:${d++}`;
 
 const kicker = (s) => (s.kicker ? `<div class="kicker ${rv()}">${esc(s.kicker)}</div>` : '');
-const title = (s, cls = '') => `<h1 class="title ${cls} ${rv()}">${esc(s.title)}</h1>`;
+// a "\n" in a title forces the line break there
+const title = (s, cls = '') => `<h1 class="title ${cls} ${rv()}">${esc(s.title).replace(/\n/g, '<br>')}</h1>`;
 const lines = (arr = [], cls = 'line') => arr.map((l) => `<p class="${cls} ${rv()}">${esc(l)}</p>`).join('');
 const source = (s) => (s.source ? `<footer class="source">${esc(s.source)}</footer>` : '');
 const items = (arr = []) =>
@@ -24,6 +28,7 @@ const layouts = {
     <div class="hook">
       <div class="hook-brand ${rv()}">${badge(120)}<h1 class="mega">${esc(s.title)}</h1></div>
       <p class="tagline ${rv()}">${esc(s.tagline)}</p>
+      <p class="subtitle ${rv()}">${esc(s.subtitle)}</p>
       <p class="hook-line ${rv()}">${esc(s.line)}</p>
     </div>`,
 
@@ -39,14 +44,14 @@ const layouts = {
       <div class="win w1"></div><div class="win w2"></div><div class="win w3"></div>
       <figure class="shot ${rv()}">
         ${screenshotUrl
-          ? `<img src="${screenshotUrl}" alt="Screenshot of the current TC Tommy text check-in">`
+          ? `<img src="${screenshotUrl}" alt="Screenshot of the current ${esc(campus.existingBot)} text check-in">`
           : `<div class="shot-ph">
-               <div class="ph-bar">TC Tommy</div>
+               <div class="ph-bar">${esc(campus.existingBot)}</div>
                <div class="ph-msg">Check-in: how are classes going?<br>Reply with <b>ONE NUMBER ONLY</b></div>
                <div class="ph-nums"><span>1</span><span>2</span><span>3</span><span>4</span></div>
                <div class="ph-note">Placeholder: add assets/tc-tommy-screenshot.png</div>
              </div>`}
-        <figcaption>Today: TC Tommy text check-in</figcaption>
+        <figcaption>Today: ${esc(campus.existingBot)} text check-in</figcaption>
       </figure>
     </div>
     ${source(s)}`,
@@ -101,7 +106,7 @@ const layouts = {
       <div class="devices ${rv()}" data-action="demo" role="button" tabindex="0" aria-label="Launch live demo">
         <div class="laptop">
           <div class="lap-screen">
-            <div class="mini-head">${badge(36)}<b>Tommy AI</b><span>web</span></div>
+            <div class="mini-head">${badge(36)}<b>${esc(brand.name)}</b><span>web</span></div>
             <div class="mini-chat">
               <div class="mb u">What's due this week?</div>
               <div class="mb t">ECON 201 problem set, Thursday. Want a study plan?</div>
@@ -112,14 +117,14 @@ const layouts = {
         </div>
         <div class="phone">
           <div class="ph-notch"></div>
-          <div class="mini-head">${badge(36)}<b>Tommy AI</b></div>
+          <div class="mini-head">${badge(36)}<b>${esc(brand.name)}</b></div>
           <div class="mini-chat">
             <div class="mb u">What's for dinner?</div>
             <div class="mb t">Dining hall (sample): pasta bar until 7:30 pm.</div>
             <div class="mb u">Email my professor I'll miss class</div>
             <div class="mb t card">Draft ready · Approve / Edit</div>
           </div>
-          <div class="ph-input">Message Tommy…</div>
+          <div class="ph-input">Message ${esc(brand.name)}…</div>
         </div>
       </div>
     </div>`,
@@ -173,14 +178,15 @@ const layouts = {
       <ol class="road ${rv()}">
         ${s.steps.map((st, i) => `<li class="${st.highlight ? 'hl' : ''}"><span class="dot">${i + 1}</span><b>${esc(st.name)}</b>${st.detail ? `<small>${esc(st.detail)}</small>` : ''}</li>`).join('')}
       </ol>
+      ${s.pilot ? `<p class="pilot-line ${rv()}">${icon('flag', 'ic inline')} ${esc(s.pilot)}</p>` : ''}
       <div class="ask-row">
         <section class="ask ${rv()}">
           <h3>${esc(s.askTitle)}</h3>
           <ul>${s.ask.map((a) => `<li>${icon('check')}${esc(a)}</li>`).join('')}</ul>
         </section>
         <section class="team ${rv()}">
-          <h3>Team</h3>
-          ${team.map((m) => `<div class="member"><b>${esc(m.name)}</b><span>${esc(m.role)}</span></div>`).join('')}
+          <h3>${esc(s.teamTitle)}</h3>
+          ${team.map((name) => `<div class="member"><b>${esc(name)}</b></div>`).join('')}
         </section>
       </div>
       <p class="close ${rv()}">${badge(64)}<span>${esc(s.close)}</span></p>
@@ -222,6 +228,29 @@ const layouts = {
       </div>
     </div>
     ${source(s)}`,
+
+  // B6: interview evidence; the test-results panel appears only once values are filled in
+  evidence: (s) => {
+    const filled = Object.entries(testResults).filter(([, v]) => v !== null && v !== undefined && String(v).trim() !== '');
+    return `
+    <div class="full">
+      ${kicker(s)}${title(s, 'sm')}
+      <div class="evidence ${filled.length ? 'with-results' : ''}">
+        <div class="ev-main">
+          <ul class="ev-stats">${s.stats.map((it) => `<li class="${rv()}"><span class="ib">${icon(it.icon)}</span><span>${esc(it.text)}</span></li>`).join('')}</ul>
+          <div class="quotes">
+            ${s.quotes.map((q) => `<blockquote class="quote ${rv()}"><p>“${esc(q.text)}”</p><cite>${esc(q.who)}</cite></blockquote>`).join('')}
+          </div>
+        </div>
+        ${filled.length
+          ? `<section class="test-panel ${rv()}"><h3>${esc(s.resultsTitle)}</h3><dl>${filled
+              .map(([k, v]) => `<dt>${esc(testResultLabels[k] || k)}</dt><dd>${esc(v)}</dd>`)
+              .join('')}</dl></section>`
+          : ''}
+      </div>
+    </div>
+    ${source(s)}`;
+  },
 
   quotes: (s) => `
     <div class="full">

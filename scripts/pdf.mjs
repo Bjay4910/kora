@@ -1,4 +1,4 @@
-// npm run pdf -> export/Tommy-AI-Pitch.pdf
+// npm run pdf -> export/<brand.pdfFile> (Kora-Pitch.pdf)
 // Builds the single-file version into .cache/pdf-build, opens it with ?print
 // (3D off, every slide flat at 1920x1080) and prints one slide per page.
 import { build } from 'vite';
@@ -6,10 +6,11 @@ import { chromium } from 'playwright';
 import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { brand } from '../src/content/brand.js';
 
 const root = path.resolve(import.meta.dirname, '..');
 const outDir = path.join(root, '.cache', 'pdf-build');
-const pdfPath = path.join(root, 'export', 'Tommy-AI-Pitch.pdf');
+const pdfPath = path.join(root, 'export', brand.pdfFile);
 
 await build({ root, mode: 'offline', logLevel: 'warn', build: { outDir, emptyOutDir: true } });
 

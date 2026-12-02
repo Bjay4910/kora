@@ -1,6 +1,6 @@
-# Tommy AI: pitch deck and demo
+# Kora: pitch deck and demo
 
-**"Your campus, one chat away."** This is the pitch for the Thomas College Innovation Challenge (Friday Dec 4, 2026, 3:00-5:00 pm, The Dog Pound). It has 10 main slides, a 4:35 target, and backup slides B1-B6 for judge Q&A.
+**"Ask once. Get it done."** This is the pitch for the Thomas College Innovation Challenge (Friday Dec 4, 2026, 3:00-5:00 pm, The Dog Pound). It has 10 main slides, a 4:35 target, and backup slides B1-B6 for judge Q&A.
 
 It is built with Vite, vanilla JS and Three.js. Every dependency is bundled from npm. There is no CDN, no backend and no API key.
 
@@ -12,8 +12,8 @@ It is built with Vite, vanilla JS and Three.js. Every dependency is bundled from
 | `npm run dev` | Live-editing server at http://localhost:5173. The demo is at http://localhost:5173/#demo. |
 | `npm run build` | GitHub Pages build in `dist/`: multi-file, relative paths, plus `dist/demo/`. |
 | `npm run build:offline` | **Offline single file**: `dist/index.html` has everything inlined. Double-click it to present without internet. |
-| `npm run pdf` | Flat PDF of all 16 slides at 1920x1080: `export/Tommy-AI-Pitch.pdf`. |
-| `npm run verify` | Builds both versions and runs Playwright checks: screenshots of every slide at 1920x1080 and 1366x768 (`export/screens/verify/`), overflow, keyboard, lite mode, WebGL fallback, the demo flow, file://, `/demo` and the PDF. |
+| `npm run pdf` | Flat PDF of all 16 slides at 1920x1080: `export/Kora-Pitch.pdf`. |
+| `npm run verify` | Builds both versions and runs Playwright checks: screenshots of every slide at 1920x1080 and 1366x768 (`export/screens/verify/`), overflow, keyboard, lite mode, WebGL fallback, WCAG AA text contrast, the demo flow (including airplane mode and SMS), file://, `/demo` and the PDF. It also fails if the old product name, placeholder text, role labels or the old brand colors appear in the source or the build (references to the college's existing bot, TC Tommy, are allowed). |
 | `npm run preview` | Serve the last `dist/` build locally. |
 
 `build` and `build:offline` both write to `dist/`. Whichever ran last wins.
@@ -44,14 +44,16 @@ Other options:
 
 ### Demo (slide 6, `D`, or `/demo`)
 
-Press Enter to run each highlighted suggestion in order. The whole flow takes about 20 seconds:
+Press Enter to run each highlighted suggestion in order. The whole flow takes about 40 seconds:
 
-1. Hi
+1. Hi Kora
 2. Econ stress: memory, then a guiding question
 3. Dinner
-4. Email the professor, then Approve
+4. Email the professor, then Approve: "Sent (simulated)"
 5. 3 hours of studying, then Snooze
-6. `E`: emergency sheet, then a call button. It shows "Simulated - no call placed".
+6. Airplane mode on (the switch in the phone's status bar, or the suggestion): "What's due this week?" answers from the saved schedule; "Email my professor" then Approve shows "Queued - will send when you're online"; airplane mode off shows "Sent (simulated)".
+7. "No data? Text Kora": an SMS thread where "dining hours" and "campus safety number" get short replies. `Esc` goes back.
+8. `E`: emergency sheet, then a call button. It shows "Simulated - no call placed".
 
 Other demo keys:
 - `Esc` closes a sheet, or goes back to the slides.
@@ -59,18 +61,20 @@ Other demo keys:
 - `/` focuses the text box. Free text uses keyword matching with a friendly fallback.
 - The mic button simulates voice input.
 
-Nothing in the demo sends, dials or uses the network. There are no `tel:` links.
+Nothing in the demo sends, texts, dials or uses the network. There are no `tel:` or `sms:` links.
 
 ## Editing text
 
-- **Slide copy, speaker notes, target times, sources**: `src/content/slides.js`
-- **Team names and roles**: `src/content/team.js`
-- **Demo sample data** (fake student "Alex", menu, email draft, alerts): `src/data/sampleData.js`
-- **Demo replies and keywords**: `src/demo/demo.js` (see the `RX` patterns and the `respond()` function)
-- **Colors and type**: `src/styles/base.css` (`:root` tokens) and `src/styles/slides.css`
-- **3D scenes**: `src/three/scenes.js` (one function per slide) and `src/three/world.js` (camera and renderer)
+- **Product name, tagline, subtitle, closing line, PDF filename**: `src/content/brand.js`
+- **Colors**: `src/theme.js` is the only place colors are defined. CSS, the 3D scenes, the demo phone, the PDF and the favicon all read it. Emergency red is used only for the emergency button and emergency screen.
+- **College-specific facts** (name, student count, Campus Safety number, alert system, blue lights, sources) and the **demo sample data** (fake student "Alex", schedule, menu, email draft, alerts): `src/data/campus.js`. To pitch another college, edit this one file.
+- **Slide copy, team names, speaker notes, target times, sources**: `src/content/slides.js`
+- **Prototype test results** (backup B6): `src/content/testResults.js`. Every value starts as `null`. The "Prototype test results" panel appears only once values are filled in, and only filled rows are shown.
+- **Demo replies and keywords**: `src/demo/demo.js` (see the `RX` patterns and the `respond()` / `respondOffline()` functions)
+- **Type and layout**: `src/styles/base.css`, `src/styles/slides.css`, `src/styles/demo.css`
+- **3D scenes**: `src/three/scenes.js` (one function per slide) and `src/three/world.js` (camera, renderer and sky)
 
-Main slides follow the 6x6 rule. Put extra detail in `notes` or on a backup slide. Use `[TBD]` for anything not yet known.
+Main slides follow the 6x6 rule. Put extra detail in `notes` or on a backup slide. Never put placeholder text on a slide: leave optional data out until it is known. `npm run verify` fails if placeholder text is rendered.
 
 ### Optional media
 
@@ -90,5 +94,5 @@ The build uses a relative base (`./`), so it works under any repo name.
 ## Backup plan for the day
 
 - Copy the offline `dist/index.html` (from `npm run build:offline`) to a USB stick. It opens by double-clicking, with no internet needed.
-- Keep `export/Tommy-AI-Pitch.pdf` as a last resort.
+- Keep `export/Kora-Pitch.pdf` as a last resort.
 - On a slow laptop, press `L`.

@@ -1,4 +1,5 @@
 // Small shared helpers.
+import { brand } from '../content/brand.js';
 
 export const esc = (s) =>
   String(s ?? '')
@@ -24,11 +25,14 @@ export const store = {
   },
 };
 
-// Original circular "T" badge for Tommy (not a Thomas College logo).
+// Original circular "K" badge (violet circle, peach glow). Not a college logo.
+// The same outline is extruded for the 3D badge (src/three/kit.js).
+import { K_PATH } from './kpath.js';
+export { K_PATH };
 export const badgeSvg = () =>
-  '<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M5 5h22v6h-8v17h-6V11H5z" fill="#F8F6F2"/></svg>';
+  `<svg viewBox="0 0 32 32" aria-hidden="true"><path d="${K_PATH}" fill="currentColor"/></svg>`;
 
-export const badge = (size = 48, label = 'Tommy AI badge') =>
+export const badge = (size = 48, label = `${brand.name} badge`) =>
   `<span class="badge" style="--s:${size}px" role="img" aria-label="${esc(label)}">${badgeSvg()}</span>`;
 
 // Fit a fixed 1920x1080 stage element into the window.

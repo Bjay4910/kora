@@ -3,7 +3,24 @@
 // renders. Returns null if WebGL is unavailable so the deck falls back to lite mode.
 import * as THREE from 'three';
 import { SCENES } from './scenes.js';
-import { points, easeInOut } from './kit.js';
+import { points, easeInOut, C, colors } from './kit.js';
+
+// Soft violet-to-peach sky behind every scene.
+function skyTexture() {
+  const c = document.createElement('canvas');
+  c.width = 4;
+  c.height = 256;
+  const x = c.getContext('2d');
+  const g = x.createLinearGradient(0, 0, 0, 256);
+  g.addColorStop(0, colors.sky);
+  g.addColorStop(0.55, colors.mist);
+  g.addColorStop(1, colors.dusk);
+  x.fillStyle = g;
+  x.fillRect(0, 0, 4, 256);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
 
 const SPACING = 90;
 
@@ -30,10 +47,14 @@ export function createWorld(canvas, { reduced = false } = {}) {
   renderer.outputColorSpace = THREE.SRGBColorSpace;
 
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(0x0b0a0a);
-  scene.fog = new THREE.Fog(0x0b0a0a, 26, 62);
-  scene.add(new THREE.HemisphereLight(0xf8f6f2, 0x2a1010, 1.1));
-  const sun = new THREE.DirectionalLight(0xffffff, 1.6);
+  scene.background = skyTexture();
+  scene.fog = new THREE.Fog(C.mist, 30, 70);
+  // sky light from above, ink-violet from below: soft ink shadows on flat-shaded faces
+  scene.add(new THREE.HemisphereLight(C.white, C.violetDeep, 1.5));
+  const fill = new THREE.DirectionalLight(C.peach, 0.7);
+  fill.position.set(-10, 4, 8);
+  scene.add(fill);
+  const sun = new THREE.DirectionalLight(C.white, 1.5);
   sun.position.set(8, 18, 12);
   scene.add(sun);
   scene.add(sun.target);

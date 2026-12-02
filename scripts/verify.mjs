@@ -4,11 +4,17 @@
 //  - keyboard navigation, notes, timer, lite mode, WebGL fallback, reduced motion
 //  - the demo flow by keyboard in under 60 seconds; nothing dials (no tel: links)
 //  - the single-file build from file://, the /demo redirect, and the PDF page count
+//  - no old product name, placeholder text, role labels or old brand colors in the
+//    source or the built output (the college's existing bot name is allowed)
+//  - WCAG AA text contrast on every slide (print render) and in the demo
 import { build, preview } from 'vite';
 import { chromium } from 'playwright';
 import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { brand } from '../src/content/brand.js';
+import { palette } from '../src/theme.js';
+import { testResults } from '../src/content/testResults.js';
 
 const root = path.resolve(import.meta.dirname, '..');
 const cache = path.join(root, '.cache');
@@ -21,6 +27,47 @@ const check = (name, ok, detail = '') => {
   console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${detail ? `  (${detail})` : ''}`);
 };
 
+// ---------- forbidden text and colors ----------
+// Patterns are assembled from pieces so this file does not match itself.
+const OLD = 'tom' + 'my';
+const FORBIDDEN = [
+  // old product name in any form ("... AI", "Ask ..."), except the college's bot "TC ..."
+  { name: 'old product name', re: new RegExp(`(?<!TC[ _-])${OLD}`, 'gi') },
+  { name: 'role label', re: new RegExp('co-' + 'founder', 'gi') },
+  { name: 'placeholder', re: new RegExp('\\[' + 'TBD' + '\\]', 'gi') },
+  ...['8b1a1a', 'f8f6f2', '0b0a0a', 'd32020', '5e1010', '141111'].map((h) => ({
+    name: `old color ${h}`,
+    re: new RegExp(`(#|0x)${h}\\b`, 'gi'),
+  })),
+];
+const TEXT_EXT = /\.(m?js|css|html|md|json|ya?ml|txt)$/i;
+function walk(dir, skip = []) {
+  const out = [];
+  for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+    const f = path.join(dir, e.name);
+    if (skip.includes(e.name)) continue;
+    if (e.isDirectory()) out.push(...walk(f, skip));
+    else if (TEXT_EXT.test(e.name)) out.push(f);
+  }
+  return out;
+}
+function scan(files, label) {
+  const hits = [];
+  for (const f of files) {
+    const text = fs.readFileSync(f, 'utf8');
+    for (const { name, re } of FORBIDDEN) {
+      re.lastIndex = 0;
+      const m = re.exec(text);
+      if (m) {
+        const line = text.slice(0, m.index).split('\n').length;
+        hits.push(`${name} in ${path.relative(root, f)}:${line} "${text.slice(Math.max(0, m.index - 20), m.index + 30).replace(/\s+/g, ' ')}"`);
+      }
+    }
+  }
+  check(`${label}: no old name, placeholders, role labels or old colors`, hits.length === 0, hits.slice(0, 8).join(' | '));
+}
+scan(walk(root, ['node_modules', '.git', '.cache', 'dist', 'export', 'assets']), 'source');
+
 // ---------- builds ----------
 await build({ root, logLevel: 'warn', build: { outDir: path.join(cache, 'verify-pages'), emptyOutDir: true } });
 await build({ root, mode: 'offline', logLevel: 'warn', build: { outDir: path.join(cache, 'verify-offline'), emptyOutDir: true } });
@@ -31,6 +78,8 @@ const html = fs.readFileSync(offlineHtml, 'utf8');
 check('offline build has no external script/style URLs', !/<script[^>]+src=|<link[^>]+stylesheet[^>]+href=/.test(html));
 check('no tel: links in the build', !/href=["']tel:/i.test(html) && !/["']tel:/.test(html));
 const OFFLINE = pathToFileURL(offlineHtml).href;
+scan([...walk(path.join(cache, 'verify-pages')), offlineHtml], 'built output');
+check('page title uses the brand name', html.includes(`<title>${brand.name} Pitch</title>`));
 
 const gl = ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'];
 const browser = await chromium.launch({ args: gl });
@@ -71,6 +120,49 @@ const overflowProbe = () => {
   return problems;
 };
 
+// WCAG AA: 4.5:1 for body text, 3:1 for large text (>= 24px, or >= 18.66px bold).
+// Backgrounds are composited up the ancestor chain; skips disabled and hidden controls.
+const contrastProbe = (scopeSel) => {
+  const parse = (c) => {
+    const m = c && c.match(/rgba?\(([^)]+)\)/);
+    if (!m) return null;
+    const p = m[1].split(/[\s,/]+/).filter(Boolean).map(Number);
+    return [p[0], p[1], p[2], p[3] ?? 1];
+  };
+  const lum = ([r, g, b]) => {
+    const f = (v) => ((v /= 255) <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
+    return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b);
+  };
+  const over = (top, bot) => [0, 1, 2].map((i) => top[i] * top[3] + bot[i] * (1 - top[3])).concat(1);
+  const bgOf = (el) => {
+    const chain = [];
+    for (let e = el; e; e = e.parentElement) chain.unshift(e);
+    let bg = [255, 255, 255, 1];
+    for (const e of chain) {
+      const c = parse(getComputedStyle(e).backgroundColor);
+      if (c && c[3] > 0) bg = over(c, bg);
+    }
+    return bg;
+  };
+  const out = [];
+  for (const scope of document.querySelectorAll(scopeSel)) {
+    for (const el of scope.querySelectorAll('*')) {
+      if (![...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim())) continue;
+      if (!el.getClientRects().length || el.closest('[hidden], :disabled, .chip.used')) continue;
+      const cs = getComputedStyle(el);
+      if (cs.visibility === 'hidden' || +cs.opacity < 1) continue;
+      const bg = bgOf(el);
+      const fg = over(parse(cs.color), bg);
+      const [a, b] = [lum(fg), lum(bg)].sort((x, y) => y - x);
+      const ratio = (a + 0.05) / (b + 0.05);
+      const size = parseFloat(cs.fontSize);
+      const large = size >= 24 || (size >= 18.66 && +cs.fontWeight >= 700);
+      if (ratio < (large ? 3 : 4.5)) out.push(`${(el.closest('[id]') || scope).id} "${el.textContent.trim().slice(0, 28)}" ${ratio.toFixed(2)}:1`);
+    }
+  }
+  return out;
+};
+
 // ---------- every slide, both sizes ----------
 for (const [w, h] of [[1920, 1080], [1366, 768]]) {
   const { page, ctx, errors } = await open(OFFLINE, { width: w, height: h });
@@ -103,6 +195,21 @@ for (const [w, h] of [[1920, 1080], [1366, 768]]) {
     return out;
   });
   check('main-slide body text >= 28px', small.length === 0, small.join(', '));
+  const lowContrast = await page.evaluate(contrastProbe, '.slide');
+  check('slide text meets WCAG AA contrast', lowContrast.length === 0, lowContrast.slice(0, 8).join(' | '));
+  const allText = await page.evaluate(() => document.body.innerText);
+  check('no placeholder text on any slide', !/\[\s*TBD\s*\]|\bTBD\b/i.test(allText));
+  check('slide 1 shows the brand name, tagline and subtitle', await page.evaluate((b) => {
+    const t = document.querySelector('#slide-hook').innerText;
+    return t.includes(b.name) && t.includes(b.tagline) && t.includes(b.subtitle);
+  }, brand));
+  const teamText = await page.evaluate(() => document.querySelector('#slide-ask .team').innerText.trim().split('\n').map((l) => l.trim()).filter(Boolean));
+  check('slide 10 team: heading and names only', JSON.stringify(teamText) === JSON.stringify([`TEAM ${brand.name}`.toUpperCase(), 'Barnabas James Gyampoh', 'Bismark Akoto']) || JSON.stringify(teamText) === JSON.stringify([`Team ${brand.name}`, 'Barnabas James Gyampoh', 'Bismark Akoto']), teamText.join(' / '));
+  check('slide 10 close line', (await page.locator('#slide-ask .close').innerText()).includes(brand.close));
+  const filled = Object.values(testResults).some((v) => v !== null && v !== undefined && String(v).trim() !== '');
+  check(`B6 test-results panel ${filled ? 'shown (values filled in)' : 'hidden (no values yet)'}`, (await page.locator('#slide-evidence .test-panel').count()) === (filled ? 1 : 0));
+  const css = await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--violet').trim());
+  check('palette applied from theme.js', css.toUpperCase() === palette.violet.toUpperCase(), css);
   await ctx.close();
 }
 
@@ -165,7 +272,7 @@ for (const [w, h] of [[1920, 1080], [1366, 768]]) {
   const { page, ctx, errors } = await open(OFFLINE + '#demo');
   await page.waitForSelector('.demo-layer.open');
   const t0 = Date.now();
-  // press Enter on the focused suggestion, then wait until Tommy finishes replying
+  // press Enter on the focused suggestion, then wait until the assistant finishes replying
   const enter = async () => {
     await page.keyboard.press('Enter');
     await page.waitForTimeout(150);
@@ -190,7 +297,38 @@ for (const [w, h] of [[1920, 1080], [1366, 768]]) {
   check('demo: approve shows Sent (simulated)', /Sent \(simulated\)/.test(await logText()));
   await enter();
   check('demo: wellbeing nudge with snooze/off', (await page.locator('.msg.nudge [data-do="snooze"]').count()) && (await page.locator('.msg.nudge [data-do="nudges-off"]').count()));
+  await enter(); // snooze; focus moves to "Turn on airplane mode"
   await enter();
+  check('demo: airplane mode on', await page.locator('.phone-frame.offline .pf-plane[aria-pressed="true"]').count());
+  await enter();
+  const saved = await logText();
+  check('demo: offline, saved schedule still answers', /Saved on this phone/.test(saved) && /Problem Set 4 due/.test(saved));
+  await enter(); // draft
+  await enter(); // approve while offline
+  check("demo: offline email shows Queued - will send when you're online", /Queued - will send when you're online/.test(await page.locator('.msg.email').last().innerText()));
+  await enter(); // airplane mode off
+  check('demo: back online, queued email shows Sent (simulated)', /Sent \(simulated\)/.test(await page.locator('.msg.email').last().innerText()) && !(await page.locator('.msg.email.queued').count()));
+  check('demo: airplane mode off', !(await page.locator('.phone-frame.offline').count()));
+  const demoContrast = await page.evaluate(contrastProbe, '.demo-layer');
+  check('demo text meets WCAG AA contrast', demoContrast.length === 0, demoContrast.slice(0, 8).join(' | '));
+  await enter(); // "No data? Text ..."
+  await page.waitForTimeout(150);
+  check('demo: SMS view opens', await page.locator('[data-sheet="sms"]:not([hidden]) .sms-card').count());
+  const smsEnter = async () => {
+    await page.keyboard.press('Enter');
+    await page.waitForTimeout(100);
+    await page.waitForSelector('.demo-layer[data-sms-busy="0"]', { timeout: 5000 });
+    await page.waitForTimeout(100);
+  };
+  await smsEnter();
+  await smsEnter();
+  const sms = await page.locator('.sms-log').innerText();
+  check('demo: SMS "dining hours" gets a short reply', /dinner 4:30 - 7:30 pm tonight/.test(sms));
+  check('demo: SMS "campus safety number" gets a short reply', /Campus Safety: 207-859-1399/.test(sms));
+  const smsContrast = await page.evaluate(contrastProbe, '[data-sheet="sms"]');
+  check('SMS view text meets WCAG AA contrast', smsContrast.length === 0, smsContrast.slice(0, 8).join(' | '));
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(100);
   await page.keyboard.press('e');
   await page.waitForTimeout(400);
   check('demo: E opens emergency sheet', await page.locator('[data-sheet="sos"]:not([hidden])').count());
@@ -199,10 +337,13 @@ for (const [w, h] of [[1920, 1080], [1366, 768]]) {
   await page.keyboard.press('Enter');
   await page.waitForTimeout(200);
   check('demo: tap shows "Simulated - no call placed"', /Simulated - no call placed/.test(await page.locator('.sos-status').innerText()));
+  const sosContrast = await page.evaluate(contrastProbe, '[data-sheet="sos"]');
+  check('emergency sheet text meets WCAG AA contrast', sosContrast.length === 0, sosContrast.slice(0, 8).join(' | '));
   const secs = (Date.now() - t0) / 1000;
   check('demo: whole flow by keyboard under 60 s', secs < 60, `${secs.toFixed(1)} s`);
   check('demo: no tel: links in DOM', (await page.locator('a[href^="tel:"]').count()) === 0);
   check('demo: persistent label visible', /Prototype demo - sample data - simulated actions/.test(await page.locator('.pf-label').innerText()));
+  check('demo: no tel: or sms: links', (await page.locator('a[href^="tel:"], a[href^="sms:"]').count()) === 0);
   await page.keyboard.press('Escape');
   await page.click('[data-do="reset"]');
   await page.waitForTimeout(200);
@@ -253,10 +394,10 @@ for (const [w, h] of [[1920, 1080], [1366, 768]]) {
 
 // ---------- PDF ----------
 {
-  const pdf = path.join(root, 'export', 'Tommy-AI-Pitch.pdf');
+  const pdf = path.join(root, 'export', brand.pdfFile);
   if (fs.existsSync(pdf)) {
     const pages = (fs.readFileSync(pdf, 'latin1').match(/\/Type\s*\/Page[^s]/g) || []).length;
-    check('PDF has every slide (16 pages)', pages === 16, `${pages} pages`);
+    check(`PDF ${brand.pdfFile} has every slide (16 pages)`, pages === 16, `${pages} pages`);
   } else check('PDF exists (run npm run pdf first)', false);
 }
 

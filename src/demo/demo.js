@@ -1,17 +1,44 @@
-// Simulated Tommy AI chat demo. No backend, no network, nothing dials or sends.
-import * as D from '../data/sampleData.js';
+// Simulated Kora chat demo. No backend, no network, nothing dials, texts or sends.
+import { sample as S, emailDraft, campus } from '../data/campus.js';
+import { brand } from '../content/brand.js';
 import { esc, badge, fitStage, isTypingTarget, prefersReducedMotion } from '../deck/util.js';
 import { icon } from '../deck/icons.js';
 
-const BASE_CHIPS = [
-  { id: 'hi', label: 'Hi Tommy', send: 'Hi Tommy' },
-  { id: 'econ', label: 'Behind on econ + stressed', send: "I'm behind on econ homework and stressed" },
-  { id: 'dining', label: "What's for dinner?", send: "What's for dinner tonight?" },
-  { id: 'email', label: "Email my professor I'll miss class", send: "Email my professor I'll miss class" },
-  { id: 'study', label: '3 hours of studying', event: 'study' },
+const K = brand.name;
+const EMAIL_TEXT = "Email my professor I'll miss class";
+
+// Suggestions, in demo order. `online` chips show only online, `offline` chips only in airplane mode.
+const CHIPS = [
+  { id: 'hi', label: `Hi ${K}`, send: `Hi ${K}`, online: true },
+  { id: 'econ', label: 'Behind on econ + stressed', send: "I'm behind on econ homework and stressed", online: true },
+  { id: 'dining', label: "What's for dinner?", send: "What's for dinner tonight?", online: true },
+  { id: 'email', label: EMAIL_TEXT, send: EMAIL_TEXT, online: true },
+  { id: 'study', label: '3 hours of studying', event: 'study', online: true },
+  { id: 'plane-on', label: 'Turn on airplane mode', event: 'plane', online: true },
+  { id: 'due', label: "What's due this week?", send: "What's due this week?", offline: true },
+  { id: 'email-q', label: EMAIL_TEXT, send: EMAIL_TEXT, offline: true },
+  { id: 'plane-off', label: 'Turn off airplane mode', event: 'plane', offline: true },
+  { id: 'sms', label: `No data? Text ${K}`, event: 'sms' },
   { id: 'sos', label: 'Emergency', event: 'sos', danger: true },
 ];
-const VOICE_SCRIPT = ["I'm behind on econ homework and stressed", "What's for dinner tonight?", "Email my professor I'll miss class", 'Hi Tommy'];
+const SMS_CHIPS = [
+  { id: 'dining', label: 'dining hours' },
+  { id: 'safety', label: 'campus safety number' },
+];
+const VOICE_SCRIPT = ["I'm behind on econ homework and stressed", "What's for dinner tonight?", EMAIL_TEXT, `Hi ${K}`];
+
+const SOURCES = [
+  { id: 'memory', name: 'Memory (yours to manage)' },
+  { id: 'canvas', name: 'Canvas (sample)' },
+  { id: 'dining', name: 'Dining menu (sample)' },
+  { id: 'email', name: 'Email (simulated)' },
+  { id: 'calendar', name: 'Calendar (sample)' },
+  { id: 'wellbeing', name: 'Wellbeing nudges (opt-in)' },
+  { id: 'device', name: 'Saved on this phone (offline)' },
+  { id: 'outbox', name: 'Outbox (sends when online)' },
+  { id: 'sms', name: 'SMS (simulated)' },
+  { id: 'safety', name: 'Campus safety (simulated)' },
+];
 
 const RX = {
   reset: /^\s*reset\s*$/,
@@ -26,9 +53,11 @@ const RX = {
   email: /\b(email|e-mail|professor|miss class|missing class|absent)\b/,
   laundry: /\b(laundry|washer|washers|dryer|dryers)\b/,
   events: /\b(events?|tonight|game|club|happening)\b/,
-  deadline: /\b(due|deadline|deadlines)\b/,
+  schedule: /\b(due|deadline|deadlines|schedule|classes|calendar|this week)\b/,
   thanks: /\b(thanks|thank you|thx|ty)\b/,
   memory: /\b(memory|remember|forget)\b/,
+  smsSafety: /\b(safety|security|police|number)\b/,
+  smsDining: /\b(dining|dinner|food|hours|menu|eat)\b/,
 };
 
 export function createDemo({ onClose } = {}) {
@@ -42,12 +71,15 @@ export function createDemo({ onClose } = {}) {
 
   const fresh = () => ({
     used: new Set(),
+    smsUsed: new Set(),
     econStep: 0,
-    memory: D.memory.map((m) => ({ ...m })),
+    memory: S.memory.map((m) => ({ ...m })),
     memoryOn: true,
     nudges: true,
     voiceIdx: 0,
     busy: false,
+    offline: false,
+    outbox: [],
   });
 
   function later(fn, ms) {
@@ -62,19 +94,21 @@ export function createDemo({ onClose } = {}) {
     root.className = 'demo-layer';
     root.setAttribute('role', 'dialog');
     root.setAttribute('aria-modal', 'true');
-    root.setAttribute('aria-label', 'Tommy AI simulated demo');
+    root.setAttribute('aria-label', `${K} simulated demo`);
     root.innerHTML = `
       <div class="stage demo-stage">
         <aside class="demo-side">
           <div class="kicker">Live prototype</div>
-          <h2>Tommy AI demo</h2>
-          <p class="demo-pill">${esc(D.label)}</p>
+          <h2>${esc(K)} demo</h2>
+          <p class="demo-pill">${esc(brand.demoLabel)}</p>
           <ol class="demo-steps">
             <li>Say hi</li>
             <li>Econ stress: memory + guiding questions</li>
             <li>Dinner: menu and closing time</li>
             <li>Email professor: approve first</li>
             <li>3 hours of studying: wellbeing nudge</li>
+            <li>Airplane mode: saved schedule, queued email</li>
+            <li>No data? Text ${esc(K)} (SMS)</li>
             <li>Press <kbd>E</kbd>: emergency sheet</li>
           </ol>
           <p class="demo-keys"><kbd>Enter</kbd> next suggestion · <kbd>Tab</kbd> move · <kbd>E</kbd> emergency · <kbd>Esc</kbd> ${standalone ? 'slides' : 'back to slides'}</p>
@@ -86,41 +120,54 @@ export function createDemo({ onClose } = {}) {
 
         <div class="phone-frame">
           <div class="pf-notch"></div>
-          <div class="pf-status"><span>7:02 PM</span><span>Sample · 5G</span></div>
+          <div class="pf-status">
+            <span>7:02 PM</span>
+            <span class="pf-net">
+              <span class="net-label">5G</span>
+              <button type="button" class="pf-plane" data-do="plane" aria-pressed="false" aria-label="Airplane mode (simulated)">${icon('plane')}<span class="sw"></span></button>
+            </span>
+          </div>
           <header class="pf-head">
             ${badge(48)}
-            <div class="pf-title"><b>Tommy AI</b><small>Campus assistant</small></div>
+            <div class="pf-title"><b>${esc(K)}</b><small>Campus assistant</small></div>
             <button class="pf-icon" data-do="memory" aria-label="Manage memory">${icon('memory')}</button>
             <button class="pf-sos" data-do="sos" aria-label="Emergency (simulated)">SOS</button>
           </header>
-          <div class="pf-label" role="note">${esc(D.label)}</div>
+          <div class="pf-label" role="note">${esc(brand.demoLabel)}</div>
+          <div class="pf-offline" role="status">${icon('offline')}<span>Offline: using saved data</span><button class="link" data-do="sms">No data? Text ${esc(K)}</button></div>
           <div class="pf-log" role="log" aria-live="polite" aria-label="Conversation"></div>
           <div class="pf-chips" role="group" aria-label="Suggestions"></div>
           <form class="pf-input" autocomplete="off">
             <button type="button" class="pf-mic" data-do="mic" aria-label="Voice input (simulated)">${icon('mic')}</button>
             <div class="pf-field">
-              <input type="text" aria-label="Message Tommy" placeholder="Message Tommy…" />
+              <input type="text" aria-label="Message ${esc(K)}" placeholder="Message ${esc(K)}…" />
               <div class="pf-wave" aria-hidden="true">${'<i></i>'.repeat(14)}<span>Listening… (simulated)</span></div>
             </div>
             <button type="submit" class="pf-send" aria-label="Send">${icon('arrow')}</button>
           </form>
           <div class="pf-sheet" data-sheet="sos" hidden></div>
           <div class="pf-sheet" data-sheet="memory" hidden></div>
+          <div class="pf-sheet" data-sheet="sms" hidden></div>
         </div>
 
         <aside class="demo-data" aria-label="Sample data sources">
-          <h3>Data Tommy used</h3>
-          <ul>${D.sources.map((s) => `<li data-src="${s.id}"><span class="dot"></span>${esc(s.name)}</li>`).join('')}</ul>
-          <p>All data is fake sample data. Actions are simulated: nothing is sent and nothing dials.</p>
+          <h3>Data ${esc(K)} used</h3>
+          <ul>${SOURCES.map((s) => `<li data-src="${s.id}"><span class="dot"></span>${esc(s.name)}</li>`).join('')}</ul>
+          <p>All data is fake sample data. Actions are simulated: nothing is sent, texted or dialed.</p>
         </aside>
       </div>`;
     document.body.appendChild(root);
     root.addEventListener('click', onClick);
-    root.querySelector('form').addEventListener('submit', (e) => {
+    root.addEventListener('submit', (e) => {
       e.preventDefault();
-      const input = root.querySelector('input');
+      const input = e.target.querySelector('input');
       const v = input.value.trim();
-      if (!v || state.busy) return;
+      if (!v) return;
+      if (e.target.classList.contains('sms-input')) {
+        input.value = '';
+        return smsSays(v);
+      }
+      if (state.busy) return;
       input.value = '';
       userSays(v);
     });
@@ -128,17 +175,16 @@ export function createDemo({ onClose } = {}) {
   }
 
   const log = () => root.querySelector('.pf-log');
-  function scroll() {
-    const l = log();
-    l.scrollTop = l.scrollHeight;
+  function scroll(el = log()) {
+    el.scrollTop = el.scrollHeight;
   }
-  function add(html, cls) {
+  function add(html, cls, box = log()) {
     root.querySelector('.pf-empty')?.remove();
     const el = document.createElement('div');
     el.className = `msg ${cls}`;
     el.innerHTML = html;
-    log().appendChild(el);
-    scroll();
+    box.appendChild(el);
+    scroll(box);
     return el;
   }
   const userBubble = (t) => add(esc(t), 'u');
@@ -149,12 +195,12 @@ export function createDemo({ onClose } = {}) {
     root.querySelectorAll('.demo-data li').forEach((li) => li.classList.toggle('on', ids.includes(li.dataset.src)));
   }
 
-  // Tommy replies after a short typing indicator. parts: array of html strings.
-  function tommy(parts, { sources = [], after } = {}) {
+  // Kora replies after a short typing indicator. parts: array of html strings or functions.
+  function kora(parts, { sources = [], after } = {}) {
     state.busy = true;
     root.dataset.busy = '1';
     const typing = add('<i></i><i></i><i></i>', 't typing');
-    typing.setAttribute('aria-label', 'Tommy is typing');
+    typing.setAttribute('aria-label', `${K} is typing`);
     let i = 0;
     const next = () => {
       if (i === 0) typing.remove();
@@ -175,11 +221,12 @@ export function createDemo({ onClose } = {}) {
   }
 
   // ---------- chips ----------
+  const fits = (c) => !(c.online && state.offline) && !(c.offline && !state.offline);
   function renderChips() {
     const box = root.querySelector('.pf-chips');
     // hide suggestions already used (Emergency stays); show all again once everything is done
-    let chips = BASE_CHIPS.filter((c) => c.id === 'sos' || !state.used.has(c.id));
-    if (chips.length === 1) chips = BASE_CHIPS;
+    let chips = CHIPS.filter((c) => fits(c) && (c.id === 'sos' || !state.used.has(c.id)));
+    if (chips.length === 1) chips = CHIPS.filter(fits);
     if (state.econStep === 1) chips = [{ id: 'e1', label: 'Supply shifts left', send: 'Supply shifts left', ctx: true }, ...chips];
     if (state.econStep === 2) chips = [{ id: 'e2', label: 'Price goes up', send: 'The price goes up', ctx: true }, ...chips];
     box.innerHTML = chips
@@ -188,8 +235,10 @@ export function createDemo({ onClose } = {}) {
     box._chips = chips;
   }
   function focusNextChip() {
-    if (!root || anySheetOpen()) return;
-    const btns = [...root.querySelectorAll('.chip')];
+    if (!root) return;
+    if (smsOpen()) return focusNextSms();
+    if (anySheetOpen()) return;
+    const btns = [...root.querySelectorAll('.pf-chips .chip')];
     const target = btns.find((b) => b.classList.contains('ctx')) || btns.find((b) => !b.classList.contains('used')) || btns[0];
     target?.focus({ preventScroll: true });
   }
@@ -204,40 +253,41 @@ export function createDemo({ onClose } = {}) {
     const t = text.toLowerCase();
     if (RX.reset.test(t)) return reset();
     if (RX.emergency.test(t)) {
-      return tommy(['I can connect you to help right now.'], { sources: ['safety'], after: () => openSos() });
+      return kora(['I can connect you to help right now.'], { sources: ['safety'], after: () => openSos() });
     }
     if (RX.study.test(t)) return studyNudge();
+    if (state.offline) return respondOffline(t);
     if (state.econStep && RX.answer.test(t)) {
-      return tommy([`Your professor set ${esc(D.course.code)} to <b>guide mode</b>, so I won't hand out graded answers. You're close though: think about what happens when there are fewer oranges to sell.`], { sources: ['canvas'] });
+      return kora([`Your professor set ${esc(S.course.code)} to <b>guide mode</b>, so I won't hand out graded answers. You're close though: think about what happens when there are fewer oranges to sell.`], { sources: ['canvas'] });
     }
     if (state.econStep === 1) {
       if (RX.left.test(t)) {
         state.econStep = 2;
         state.used.add('e1');
-        return tommy(['Exactly, supply shifts left. 👏', 'Next step: with fewer oranges for sale and the same demand, what happens to the <b>price</b>?'], { sources: ['canvas'], after: focusNextChip });
+        return kora(['Exactly, supply shifts left. 👏', 'Next step: with fewer oranges for sale and the same demand, what happens to the <b>price</b>?'], { sources: ['canvas'], after: focusNextChip });
       }
       if (!RX.greeting.test(t) && !RX.dining.test(t) && !RX.email.test(t)) {
-        return tommy(['Good try. Hint: a frost means <b>fewer</b> oranges can be sold at every price. Does the supply curve move left or right?'], { sources: ['canvas'], after: focusNextChip });
+        return kora(['Good try. Hint: a frost means <b>fewer</b> oranges can be sold at every price. Does the supply curve move left or right?'], { sources: ['canvas'], after: focusNextChip });
       }
     }
     if (state.econStep === 2) {
       if (RX.up.test(t)) {
         state.econStep = 0;
         state.used.add('e2');
-        return tommy(['Yes! The price goes up. You just solved question 1 yourself.', 'Want a 25-minute focus timer for question 2? I can also help you book time with a tutor (sample).'], { sources: ['canvas', 'calendar'], after: focusNextChip });
+        return kora(['Yes! The price goes up. You just solved question 1 yourself.', 'Want a 25-minute focus timer for question 2? I can also help you book time with a tutor (sample).'], { sources: ['canvas', 'calendar'], after: focusNextChip });
       }
       if (!RX.greeting.test(t) && !RX.dining.test(t) && !RX.email.test(t)) {
-        return tommy(['Almost. When something gets scarcer and people still want it, do sellers charge more or less?'], { sources: ['canvas'], after: focusNextChip });
+        return kora(['Almost. When something gets scarcer and people still want it, do sellers charge more or less?'], { sources: ['canvas'], after: focusNextChip });
       }
     }
     if (RX.greeting.test(t)) {
       state.used.add('hi');
-      return tommy([
-        `Hi ${esc(D.student.name)}! 👋 Here's your evening:`,
+      return kora([
+        `Hi ${esc(S.student.name)}! 👋 Here's your evening:`,
         () => card(`
           <ul class="today">
-            <li>${icon('book')}<span>${esc(D.course.code)} ${esc(D.course.assignment)} due ${esc(D.course.due)}</span></li>
-            <li>${icon('food')}<span>Dinner until ${esc(D.dining.closesAt)}</span></li>
+            <li>${icon('book')}<span>${esc(S.course.code)} ${esc(S.course.assignment)} due ${esc(S.course.due)}</span></li>
+            <li>${icon('food')}<span>Dinner until ${esc(S.dining.closesAt)}</span></li>
             <li>${icon('alert')}<span>Snow tonight: campus opens at 10 am</span></li>
           </ul>`),
         'What can I help with?',
@@ -247,51 +297,83 @@ export function createDemo({ onClose } = {}) {
       state.used.add('econ');
       state.econStep = 1;
       const mem = state.memoryOn ? state.memory.find((m) => m.id === 'm1') : null;
-      return tommy([
+      return kora([
         ...(mem
           ? [() => add(`${icon('memory')}<span>From memory: ${esc(mem.text)}</span><button class="link" data-do="memory">Manage</button>`, 't memchip')]
           : []),
         `That sounds stressful, and you're not alone. ${mem ? 'Last week you said supply and demand graphs felt tricky, so ' : ''}let's take it one step at a time.`,
-        `${esc(D.course.assignment)} is due ${esc(D.course.due)}. Question 1: <b>a frost destroys part of the orange harvest. What happens to the supply curve?</b>`,
+        `${esc(S.course.assignment)} is due ${esc(S.course.due)}. Question 1: <b>a frost destroys part of the orange harvest. What happens to the supply curve?</b>`,
       ], { sources: mem ? ['memory', 'canvas'] : ['canvas'], after: focusNextChip });
     }
     if (RX.dining.test(t)) {
       state.used.add('dining');
-      const d = D.dining;
-      return tommy([
-        () => card(`
-          <div class="card-h">${icon('food')}<b>${esc(d.place)}</b><span class="tag">${esc(d.meal)} ${esc(d.hours)}</span></div>
-          <ul class="menu">${d.items.map((it) => `<li><span>${esc(it.name)}</span>${it.tag ? `<em>${esc(it.tag)}</em>` : ''}</li>`).join('')}</ul>
-          <div class="card-f">${icon('alert')}<span>Closes at <b>${esc(d.closesAt)}</b> · ${d.minutesLeft} min left</span></div>`),
+      return kora([
+        () => diningCard(),
         state.memoryOn && state.memory.some((m) => m.id === 'm3') ? 'You like vegetarian options, so I marked them. 🍝' : 'Enjoy dinner!',
       ], { sources: state.memoryOn ? ['dining', 'memory'] : ['dining'], after: focusNextChip });
     }
     if (RX.email.test(t)) {
       state.used.add('email');
-      return tommy(['Here is a draft. I will only send it if you approve.', () => emailCard()], { sources: ['email', 'canvas'] });
+      return kora(['Here is a draft. I will only send it if you approve.', () => emailCard()], { sources: ['email', 'canvas'] });
     }
     if (RX.laundry.test(t)) {
-      return tommy([`${esc(D.laundry.hall)} laundry: <b>${D.laundry.washersFree} washers</b> and <b>${D.laundry.dryersFree} dryer</b> free right now. Want a reminder when your load is done?`], { sources: [], after: focusNextChip });
+      return kora([`${esc(S.laundry.hall)} laundry: <b>${S.laundry.washersFree} washers</b> and <b>${S.laundry.dryersFree} dryer</b> free right now. Want a reminder when your load is done?`], { sources: [], after: focusNextChip });
     }
     if (RX.events.test(t)) {
-      return tommy([`Tonight on campus: ${D.events.map((e) => `<b>${esc(e.name)}</b> at ${esc(e.time)}`).join(', ')}. Want tickets? (simulated)`], { sources: ['calendar'], after: focusNextChip });
+      return kora([`Tonight on campus: ${S.events.map((e) => `<b>${esc(e.name)}</b> at ${esc(e.time)}`).join(', ')}. Want tickets? (simulated)`], { sources: ['calendar'], after: focusNextChip });
     }
-    if (RX.deadline.test(t)) {
-      return tommy([`Next up: <b>${esc(D.course.code)} ${esc(D.course.assignment)}</b>, due ${esc(D.course.due)}.`], { sources: ['canvas'], after: focusNextChip });
+    if (RX.schedule.test(t)) {
+      state.used.add('due');
+      return kora([() => scheduleCard(false)], { sources: ['canvas', 'calendar'], after: focusNextChip });
     }
     if (RX.memory.test(t)) return openMemory();
-    if (RX.thanks.test(t)) return tommy([`Anytime, ${esc(D.student.name)}!`], { after: focusNextChip });
-    return tommy([
+    if (RX.thanks.test(t)) return kora([`Anytime, ${esc(S.student.name)}!`], { after: focusNextChip });
+    return kora([
       "I'm a prototype, so I only understand a few things so far. Try a suggestion below, like dinner, your econ homework, or emailing a professor.",
     ], { after: focusNextChip });
+  }
+
+  // Airplane mode: answers come from what is saved on the phone; approved actions queue.
+  function respondOffline(t) {
+    if (RX.email.test(t)) {
+      state.used.add('email-q');
+      return kora(["You're offline, so here is a draft. If you approve it, it waits in your outbox.", () => emailCard()], { sources: ['email', 'device'] });
+    }
+    if (RX.schedule.test(t) || RX.greeting.test(t)) {
+      state.used.add('due');
+      return kora([() => scheduleCard(true)], { sources: ['device'], after: focusNextChip });
+    }
+    if (RX.dining.test(t)) {
+      return kora([() => diningCard(true)], { sources: ['device'], after: focusNextChip });
+    }
+    if (RX.memory.test(t)) return openMemory();
+    return kora([
+      `You're offline. I can still show your saved schedule, alarms and contacts, and anything you approve waits in the outbox. No data at all? Text ${esc(K)}.`,
+    ], { sources: ['device'], after: focusNextChip });
   }
 
   function card(inner, cls = '') {
     return add(inner, `t card ${cls}`);
   }
 
+  function scheduleCard(saved) {
+    return card(`
+      ${saved ? `<span class="saved-tag">Saved on this phone</span>` : ''}
+      <div class="card-h">${icon('book')}<b>This week</b></div>
+      <ul class="schedule">${S.schedule.map((s) => `<li><b>${esc(s.time)}</b><span>${esc(s.what)}</span></li>`).join('')}</ul>`, saved ? 'saved' : '');
+  }
+
+  function diningCard(saved = false) {
+    const d = S.dining;
+    return card(`
+      ${saved ? `<span class="saved-tag">Saved menu · last synced ${esc(d.lastSynced)}</span>` : ''}
+      <div class="card-h">${icon('food')}<b>${esc(d.place)}</b><span class="tag">${esc(d.meal)} ${esc(d.hours)}</span></div>
+      <ul class="menu">${d.items.map((it) => `<li><span>${esc(it.name)}</span>${it.tag ? `<em>${esc(it.tag)}</em>` : ''}</li>`).join('')}</ul>
+      <div class="card-f">${icon('alert')}<span>Closes at <b>${esc(d.closesAt)}</b> · ${d.minutesLeft} min left</span></div>`, saved ? 'saved' : '');
+  }
+
   function emailCard() {
-    const e = D.emailDraft;
+    const e = emailDraft;
     const el = card(`
       <div class="card-h">${icon('mail')}<b>Email draft</b><span class="tag">Needs your approval</span></div>
       <dl class="mail">
@@ -309,12 +391,20 @@ export function createDemo({ onClose } = {}) {
     return el;
   }
 
+  function markSent(cardEl) {
+    cardEl.classList.remove('queued');
+    cardEl.classList.add('done');
+    const st = cardEl.querySelector('.card-status');
+    st.classList.remove('queued');
+    st.innerHTML = `${icon('check')}<span>Sent (simulated)</span>`;
+  }
+
   function studyNudge() {
     state.used.add('study');
     if (!state.nudges) {
-      return tommy(['Study nudges are off. You can turn them back on anytime in settings.'], { sources: ['wellbeing'], after: focusNextChip });
+      return kora(['Study nudges are off. You can turn them back on anytime in settings.'], { sources: ['wellbeing'], after: focusNextChip });
     }
-    return tommy([
+    return kora([
       () => card(`
         <div class="card-h">${icon('water')}<b>Wellbeing nudge</b><span class="tag">Opt-in</span></div>
         <p>You've been studying for <b>3 hours</b>. Nice work! Time for water and a 10-minute stretch?</p>
@@ -330,10 +420,37 @@ export function createDemo({ onClose } = {}) {
     });
   }
 
+  // ---------- airplane mode ----------
+  function setOfflineUI() {
+    const btn = root.querySelector('.pf-plane');
+    btn.setAttribute('aria-pressed', state.offline ? 'true' : 'false');
+    root.querySelector('.net-label').textContent = state.offline ? '' : '5G'; // the peach switch shows airplane mode
+    root.querySelector('.phone-frame').classList.toggle('offline', state.offline);
+  }
+  function togglePlane() {
+    if (state.busy) return;
+    state.offline = !state.offline;
+    state.used.add(state.offline ? 'plane-on' : 'plane-off');
+    setOfflineUI();
+    divider(state.offline ? 'Airplane mode on (simulated)' : 'Airplane mode off (simulated)');
+    if (state.offline) {
+      return kora([
+        `You're offline. I'll use what's saved on this phone: your schedule, alarms, contacts and the last-synced menu. Anything you approve waits in the outbox.`,
+      ], { sources: ['device'], after: focusNextChip });
+    }
+    const queued = state.outbox.splice(0);
+    if (!queued.length) return kora(["You're back online. Live campus data is synced."], { after: focusNextChip });
+    queued.forEach(markSent);
+    return kora([
+      `You're back online. Sent ${queued.length} queued email${queued.length > 1 ? 's' : ''} from your outbox (simulated).`,
+    ], { sources: ['outbox', 'email'], after: focusNextChip });
+  }
+
   // ---------- sheets ----------
   function anySheetOpen() {
     return !!root?.querySelector('.pf-sheet:not([hidden])');
   }
+  const smsOpen = () => !!root?.querySelector('[data-sheet="sms"]:not([hidden])');
   function closeSheets() {
     root.querySelectorAll('.pf-sheet').forEach((s) => (s.hidden = true));
     root.querySelector('.phone-frame').classList.remove('sheet-open');
@@ -353,12 +470,12 @@ export function createDemo({ onClose } = {}) {
     showSheet('sos', `
       <div class="sheet-card sos" role="dialog" aria-label="Emergency help (simulated)">
         <div class="sheet-h"><b>${icon('alert')} Emergency help</b><button class="x" data-do="close-sheet" aria-label="Close">×</button></div>
-        <button class="sos-big" data-do="call" data-what="call">${icon('phone')}<span><b>Call Campus Safety</b><small>${esc(D.safety.campusSafetyPhone)}</small></span></button>
+        <button class="sos-big" data-do="call" data-what="call">${icon('phone')}<span><b>Call Campus Safety</b><small>${esc(campus.campusSafetyPhone)}</small></span></button>
         <button class="sos-big red" data-do="call" data-what="call">${icon('phone')}<span><b>Call 911</b><small>Emergency services</small></span></button>
         <button class="sos-big" data-do="call" data-what="email">${icon('mail')}<span><b>Email Campus Safety</b><small>For non-urgent reports</small></span></button>
         <div class="sos-status" role="status" aria-live="assertive"></div>
-        <div class="sos-alert">${icon('alert')}<span><b>Official alert</b>${esc(D.safety.alert)}</span></div>
-        <p class="fine">Prototype: buttons are simulated and never place a call. In a real emergency, call 911.</p>
+        <div class="sos-alert">${icon('alert')}<span><b>Official alert</b>${esc(S.safetyAlert)}</span></div>
+        <p class="fine">Prototype: buttons are simulated and never place a call. Emergency calls never queue. In a real emergency, call 911.</p>
       </div>`, '.sos-big');
   }
   function openMemory() {
@@ -367,18 +484,73 @@ export function createDemo({ onClose } = {}) {
       .join('');
     showSheet('memory', `
       <div class="sheet-card" role="dialog" aria-label="Memory settings">
-        <div class="sheet-h"><b>${icon('memory')} What Tommy remembers</b><button class="x" data-do="close-sheet" aria-label="Close">×</button></div>
+        <div class="sheet-h"><b>${icon('memory')} What ${esc(K)} remembers</b><button class="x" data-do="close-sheet" aria-label="Close">×</button></div>
         <ul class="mem-list">${items || '<li><span>Nothing saved.</span></li>'}</ul>
         <label class="mem-toggle"><input type="checkbox" data-do="mem-toggle" ${state.memoryOn ? 'checked' : ''}/> <span>Use memory in answers</span></label>
         <p class="fine">You control memory. Sample data only.</p>
       </div>`, '.x');
   }
 
+  // ---------- SMS view (simulated text thread) ----------
+  function openSms() {
+    state.used.add('sms');
+    renderChips();
+    markSources(['sms']);
+    showSheet('sms', `
+      <div class="sms-card" role="dialog" aria-label="Text ${esc(K)} by SMS (simulated)">
+        <div class="sms-head">
+          <button class="x" data-do="close-sheet" aria-label="Back to the app">${icon('back')}</button>
+          <div><b>Text ${esc(K)}</b><small>SMS · works with no Wi-Fi or data</small></div>
+        </div>
+        <div class="sms-note">Simulated SMS - no texts are sent</div>
+        <div class="sms-log" role="log" aria-live="polite" aria-label="Text messages">
+          <div class="msg t">Hi ${esc(S.student.name)}! No data? Text me. Try "dining hours" or "campus safety number".</div>
+        </div>
+        <div class="sms-chips" role="group" aria-label="Text suggestions">
+          ${SMS_CHIPS.map((c) => `<button type="button" class="chip" data-sms="${c.id}">${esc(c.label)}</button>`).join('')}
+        </div>
+        <form class="sms-input" autocomplete="off">
+          <input type="text" aria-label="Text message" placeholder="Text message · SMS" />
+          <button type="submit" class="pf-send" aria-label="Send text">${icon('arrow')}</button>
+        </form>
+      </div>`, '[data-sms]');
+  }
+  function focusNextSms() {
+    const sheet = root.querySelector('[data-sheet="sms"]');
+    const next = [...sheet.querySelectorAll('[data-sms]')].find((b) => !b.classList.contains('used'));
+    (next || sheet.querySelector('.x'))?.focus({ preventScroll: true });
+  }
+  function smsReply(t) {
+    if (RX.smsSafety.test(t)) {
+      state.smsUsed.add('safety');
+      return `Campus Safety: ${campus.campusSafetyPhone}, 24/7. In an emergency, call 911.`;
+    }
+    if (RX.smsDining.test(t)) {
+      state.smsUsed.add('dining');
+      return `${S.dining.place}: ${S.dining.meal.toLowerCase()} ${S.dining.hours} tonight.`;
+    }
+    return 'Text "dining hours" or "campus safety number". (Prototype: short replies only.)';
+  }
+  function smsSays(text) {
+    const box = root.querySelector('.sms-log');
+    if (!box || root.dataset.smsBusy === '1') return;
+    root.dataset.smsBusy = '1';
+    add(esc(text), 'u', box);
+    later(() => {
+      add(esc(smsReply(text.toLowerCase())), 't', box);
+      root.querySelectorAll('[data-sms]').forEach((b) => {
+        if (state.smsUsed.has(b.dataset.sms)) b.classList.add('used');
+      });
+      root.dataset.smsBusy = '0';
+      focusNextSms();
+    }, delay);
+  }
+
   // ---------- mic (simulated) ----------
   function mic() {
     if (state.busy) return;
     const field = root.querySelector('.pf-field');
-    const input = root.querySelector('input');
+    const input = root.querySelector('.pf-field input');
     const btn = root.querySelector('.pf-mic');
     const remaining = VOICE_SCRIPT.filter((s) => {
       const k = RX.econ.test(s.toLowerCase()) ? 'econ' : RX.dining.test(s.toLowerCase()) ? 'dining' : RX.email.test(s.toLowerCase()) ? 'email' : 'hi';
@@ -404,12 +576,16 @@ export function createDemo({ onClose } = {}) {
 
   // ---------- events ----------
   function onClick(e) {
+    const sms = e.target.closest('[data-sms]');
+    if (sms) return smsSays(sms.textContent);
     const chip = e.target.closest('[data-chip]');
     if (chip) {
       if (state.busy) return;
       const c = root.querySelector('.pf-chips')._chips.find((x) => x.id === chip.dataset.chip);
       if (!c) return;
       if (c.event === 'sos') return openSos();
+      if (c.event === 'plane') return togglePlane();
+      if (c.event === 'sms') return openSms();
       if (c.event === 'study') {
         divider('3 hours of studying later (simulated)');
         return studyNudge();
@@ -426,6 +602,8 @@ export function createDemo({ onClose } = {}) {
       case 'sos': openSos(); break;
       case 'memory': openMemory(); break;
       case 'mic': mic(); break;
+      case 'plane': togglePlane(); break;
+      case 'sms': openSms(); break;
       case 'close-sheet': closeSheets(); focusNextChip(); break;
       case 'call': {
         const st = root.querySelector('.sos-status');
@@ -445,9 +623,17 @@ export function createDemo({ onClose } = {}) {
         const edit = cardEl.querySelector('.mail-edit');
         if (!edit.hidden) saveEdit(cardEl);
         cardEl.querySelectorAll('.card-actions button').forEach((x) => (x.disabled = true));
-        cardEl.classList.add('done');
-        cardEl.querySelector('.card-status').innerHTML = `${icon('check')}<span>Sent (simulated)</span>`;
-        tommy(['Sent (simulated). I also added a reminder to visit office hours on Friday. (simulated)'], { sources: ['email', 'calendar'], after: focusNextChip });
+        if (state.offline) {
+          state.outbox.push(cardEl);
+          cardEl.classList.add('queued');
+          const st = cardEl.querySelector('.card-status');
+          st.classList.add('queued');
+          st.innerHTML = `${icon('clock')}<span>Queued - will send when you're online</span>`;
+          kora(["It's in your outbox. I'll send it as soon as you're back online."], { sources: ['outbox', 'device'], after: focusNextChip });
+        } else {
+          markSent(cardEl);
+          kora(['Sent (simulated). I also added a reminder to visit office hours on Friday. (simulated)'], { sources: ['email', 'calendar'], after: focusNextChip });
+        }
         break;
       }
       case 'edit': {
@@ -501,7 +687,7 @@ export function createDemo({ onClose } = {}) {
       reset();
     } else if (e.key === '/') {
       e.preventDefault();
-      root.querySelector('input').focus();
+      root.querySelector('.pf-field input').focus();
     } else if (e.key === 'Enter' && (e.target === document.body || e.target === root)) {
       focusNextChip();
     }
@@ -511,9 +697,12 @@ export function createDemo({ onClose } = {}) {
     timers.forEach(clearTimeout);
     timers = [];
     state = fresh();
+    root.dataset.busy = '0';
+    root.dataset.smsBusy = '0';
     closeSheets();
-    log().innerHTML = `<div class="pf-empty">${badge(84)}<p>Hi ${esc(D.student.name)}! Ask me anything about campus, in your own words.</p></div>`;
-    root.querySelector('input').value = '';
+    setOfflineUI();
+    log().innerHTML = `<div class="pf-empty">${badge(84)}<p>Hi ${esc(S.student.name)}! Ask me anything about campus, in your own words.</p></div>`;
+    root.querySelector('.pf-field input').value = '';
     markSources([]);
     renderChips();
     later(focusNextChip, 30);
