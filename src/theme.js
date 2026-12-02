@@ -31,8 +31,8 @@ export const tones = {
   peachSoft: mix(P.peach, P.white, 0.6),
   mintSoft: mix(P.mint, P.white, 0.7),
   emergencySoft: mix(P.emergency, P.white, 0.88),
-  sky: mix(P.violet, P.mist, 0.78), // 3D background top
-  dusk: mix(P.peach, P.mist, 0.45), // 3D background bottom
+  sky: mix(P.violet, P.mist, 0.82), // 3D background top
+  dusk: mix(P.peach, P.mist, 0.58), // 3D background bottom
 };
 
 export const colors = { ...P, ...tones };
