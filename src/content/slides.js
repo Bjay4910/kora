@@ -52,7 +52,7 @@ export const slides = [
     id: 'meet', label: '3', layout: 'bullets', scene: 'meet', target: 25,
     navTitle: `Meet ${K}`,
     kicker: `Meet ${K}`,
-    title: `${BOT} asks.\n${K} acts.`,
+    title: `Meet ${K}.\nAsk once, get it done.`,
     items: [
       { icon: 'mic', text: 'Talk in your own words, text or voice' },
       { icon: 'memory', text: 'Remembers you; you control memory' },
@@ -233,8 +233,8 @@ export const backups = [
     head: ['Question', 'Our answer'],
     rows: [
       ['Will students cheat?', 'Guiding questions, not answers; professors set limits'],
-      ['What if it is wrong?', 'Shows its sources; refers to a real person'],
-      ['Privacy?', 'Built for FERPA; students see and delete memory'],
+      ['What if it is wrong?', 'Designed to show its sources and refer to a real person'],
+      ['Privacy?', 'Designed with FERPA in mind; school privacy review before real data; students see and delete memory'],
       ['Will it act without me?', 'Never. You approve every email and purchase'],
       ['Mental-health emergencies?', 'Connects to real people right away'],
       ['No internet?', 'Offline-first, outbox, SMS; details on B5'],
