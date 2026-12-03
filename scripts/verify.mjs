@@ -15,6 +15,7 @@ import { pathToFileURL } from 'node:url';
 import { brand } from '../src/content/brand.js';
 import { palette } from '../src/theme.js';
 import { testResults } from '../src/content/testResults.js';
+import { slides as mainSlides } from '../src/content/slides.js';
 
 const root = path.resolve(import.meta.dirname, '..');
 const cache = path.join(root, '.cache');
@@ -35,6 +36,9 @@ const FORBIDDEN = [
   { name: 'old product name', re: new RegExp(`(?<!TC[ _-])${OLD}`, 'gi') },
   { name: 'role label', re: new RegExp('co-' + 'founder', 'gi') },
   { name: 'placeholder', re: new RegExp('\\[' + 'TBD' + '\\]', 'gi') },
+  // renamed: old sample professor, old demo header subtitle
+  { name: 'old professor name', re: new RegExp('Riv' + 'era', 'gi') },
+  { name: 'old demo subtitle', re: new RegExp('Student ' + 'assistant', 'gi') },
   ...['8b1a1a', 'f8f6f2', '0b0a0a', 'd32020', '5e1010', '141111'].map((h) => ({
     name: `old color ${h}`,
     re: new RegExp(`(#|0x)${h}\\b`, 'gi'),
@@ -80,6 +84,7 @@ check('no tel: links in the build', !/href=["']tel:/i.test(html) && !/["']tel:/.
 const OFFLINE = pathToFileURL(offlineHtml).href;
 scan([...walk(path.join(cache, 'verify-pages')), offlineHtml], 'built output');
 check('page title uses the brand name', html.includes(`<title>${brand.name} Pitch</title>`));
+check('offline build inlines the inbox screenshot', /"\/assets\/inbox-overload\.png":`data:image\/png;base64,/.test(html) && !fs.existsSync(path.join(cache, 'verify-offline', 'assets')));
 
 const gl = ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'];
 const browser = await chromium.launch({ args: gl });
@@ -163,6 +168,13 @@ const contrastProbe = (scopeSel) => {
   return out;
 };
 
+// Deck size: 11 main slides + 6 backups.
+const MAIN = 11;
+const TOTAL = 17;
+const ORDER = ['hook', 'problem', 'meet', 'everything', 'emergency', 'demo', 'built', 'business', 'trust', 'wish', 'ask'];
+const targetSecs = mainSlides.reduce((t, sl) => t + (sl.target || 0), 0);
+check('speaker-note timing totals 4:35', targetSecs === 275, `${Math.floor(targetSecs / 60)}:${String(targetSecs % 60).padStart(2, '0')}`);
+
 // ---------- every slide, both sizes ----------
 for (const [w, h] of [[1920, 1080], [1366, 768]]) {
   const { page, ctx, errors } = await open(OFFLINE, { width: w, height: h });
@@ -170,12 +182,12 @@ for (const [w, h] of [[1920, 1080], [1366, 768]]) {
   let bad = [];
   for (let i = 0; i < n; i++) {
     if (i) await page.keyboard.press('ArrowRight');
-    await page.waitForTimeout(i < 10 ? 2300 : 900); // let reveal + camera settle
+    await page.waitForTimeout(i < MAIN ? 2300 : 900); // let reveal + camera settle
     await page.screenshot({ path: path.join(shotsDir, `${w}x${h}-${String(i + 1).padStart(2, '0')}.png`) });
     const p = await page.evaluate(overflowProbe);
     if (p.length) bad.push(`slide ${i + 1}: ${p.slice(0, 3).join('; ')}`);
   }
-  check(`${n} slides screenshotted at ${w}x${h}`, n === 16);
+  check(`${n} slides screenshotted at ${w}x${h}`, n === TOTAL);
   check(`no overflow at ${w}x${h}`, bad.length === 0, bad.join(' | '));
   check(`no console errors at ${w}x${h}`, errors.length === 0, errors.join(' | '));
   await ctx.close();
@@ -204,8 +216,19 @@ for (const [w, h] of [[1920, 1080], [1366, 768]]) {
     return t.includes(b.name) && t.includes(b.tagline) && t.includes(b.subtitle);
   }, brand));
   const teamText = await page.evaluate(() => document.querySelector('#slide-ask .team').innerText.trim().split('\n').map((l) => l.trim()).filter(Boolean));
-  check('slide 10 team: heading and names only', JSON.stringify(teamText) === JSON.stringify([`TEAM ${brand.name}`.toUpperCase(), 'Barnabas James Gyampoh', 'Bismark Akoto']) || JSON.stringify(teamText) === JSON.stringify([`Team ${brand.name}`, 'Barnabas James Gyampoh', 'Bismark Akoto']), teamText.join(' / '));
-  check('slide 10 close line', (await page.locator('#slide-ask .close').innerText()).includes(brand.close));
+  check(`slide ${MAIN} team: heading and names only`, JSON.stringify(teamText) === JSON.stringify([`TEAM ${brand.name}`.toUpperCase(), 'Barnabas James Gyampoh', 'Bismark Akoto']) || JSON.stringify(teamText) === JSON.stringify([`Team ${brand.name}`, 'Barnabas James Gyampoh', 'Bismark Akoto']), teamText.join(' / '));
+  check(`slide ${MAIN} close line`, (await page.locator('#slide-ask .close').innerText()).includes(brand.close));
+  const order = await page.evaluate(() => [...document.querySelectorAll('.slide:not(.backup)')].map((s) => s.id.replace('slide-', '')));
+  check(`main slide order (${MAIN} slides)`, JSON.stringify(order) === JSON.stringify(ORDER), order.join(', '));
+  const p2 = await page.locator('#slide-problem').innerText();
+  check('slide 2: problem title, examples, caption and closing line', /Too many apps\.\s*One overwhelmed campus\./.test(p2) && /4,432 unread/i.test(p2) && /five apps to run one day/.test(p2) && (await page.locator('#slide-problem li').count()) === 5);
+  check('slide 2: inbox screenshot loaded and inlined (works offline)', await page.evaluate(() => { const i = document.querySelector('#slide-problem .inbox-shot img'); return !!i && i.complete && i.naturalWidth > 0 && i.src.startsWith('data:image/png;base64,'); }));
+  check('slide 2: no mention of the existing bot', !/TC\s*Tom/i.test(p2));
+  const p10 = await page.locator('#slide-wish').innerText();
+  check(`slide ${MAIN - 1}: existing-bot evidence with screenshot, just before the ask`, /wish TC Tommy could be/.test(p10) && /15 students interviewed/.test(p10) && /15 of 15 would pay \$5/.test(p10) && (await page.locator('#slide-wish .shot img').count()) === 1);
+  const built = await page.locator('#slide-built').innerText();
+  check('slide 7: User flow, school-email line, rides service', /\bUser\b/.test(built) && /Anyone with a school email: students and staff/.test(built) && /Rides \/ shuttle requests/.test(built) && /Request a campus ride or shuttle in one message/.test(built));
+  check('features slide lists Summarize my emails', /Summarize my emails/.test(await page.locator('#slide-meet').innerText()));
   const filled = Object.values(testResults).some((v) => v !== null && v !== undefined && String(v).trim() !== '');
   check(`B6 test-results panel ${filled ? 'shown (values filled in)' : 'hidden (no values yet)'}`, (await page.locator('#slide-evidence .test-panel').count()) === (filled ? 1 : 0));
   const css = await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--violet').trim());
@@ -243,7 +266,7 @@ for (const [w, h] of [[1920, 1080], [1366, 768]]) {
   await page.keyboard.press('l');
   check('L again turns 3D back on', !(await page.evaluate(() => document.body.classList.contains('lite'))));
   const slideNums = await page.locator('#num').textContent();
-  check('slide numbers shown', /1\s*\/\s*10/.test(slideNums), slideNums);
+  check('slide numbers shown', new RegExp(`1\\s*/\\s*${MAIN}\\b`).test(slideNums), slideNums);
   await ctx.close();
 }
 
@@ -292,6 +315,11 @@ for (const [w, h] of [[1920, 1080], [1366, 768]]) {
   await enter();
   check('demo: dining card + closing time', /Closes at/.test(await logText()));
   await enter();
+  const summary = await page.locator('.msg.summary').innerText().catch(() => '');
+  check('demo: "Summarize my emails" gives a 3-bullet summary', (await page.locator('.msg.summary li').count()) === 3 && /Problem Set 4/.test(summary) && /Dining Hall/.test(summary) && /Shuttle/.test(summary));
+  check('demo: header subtitle is Campus assistant', /Campus assistant/.test(await page.locator('.pf-title').innerText()));
+  await enter();
+  check('demo: email draft is to Prof. Cragen', /Prof\. Cragen/.test(await page.locator('.msg.email').first().innerText()) && /Hi Professor Cragen/.test(await page.locator('.msg.email').first().innerText()));
   check('demo: email draft with approve/edit', (await page.locator('.msg.email [data-do="approve"]').count()) && (await page.locator('.msg.email [data-do="edit"]').count()));
   await enter();
   check('demo: approve shows Sent (simulated)', /Sent \(simulated\)/.test(await logText()));
@@ -383,7 +411,7 @@ for (const [w, h] of [[1920, 1080], [1366, 768]]) {
   const server = await preview({ root, logLevel: 'warn', preview: { port: 4179, strictPort: false }, build: { outDir: path.join(cache, 'verify-pages') } });
   const base = server.resolvedUrls.local[0];
   const { page, ctx, errors } = await open(base);
-  check('Pages build loads over http', (await page.locator('.slide').count()) === 16);
+  check('Pages build loads over http', (await page.locator('.slide').count()) === TOTAL);
   await page.goto(base + 'demo/');
   await page.waitForSelector('.demo-layer.open', { timeout: 10000 }).catch(() => {});
   check('/demo opens the demo', await page.locator('.demo-layer.open').count());
@@ -397,7 +425,7 @@ for (const [w, h] of [[1920, 1080], [1366, 768]]) {
   const pdf = path.join(root, 'export', brand.pdfFile);
   if (fs.existsSync(pdf)) {
     const pages = (fs.readFileSync(pdf, 'latin1').match(/\/Type\s*\/Page[^s]/g) || []).length;
-    check(`PDF ${brand.pdfFile} has every slide (16 pages)`, pages === 16, `${pages} pages`);
+    check(`PDF ${brand.pdfFile} has every slide (${TOTAL} pages)`, pages === TOTAL, `${pages} pages`);
   } else check('PDF exists (run npm run pdf first)', false);
 }
 

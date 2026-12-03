@@ -9,6 +9,9 @@ import { testResults, testResultLabels } from '../content/testResults.js';
 // Optional screenshot: resolved at build time; empty object if the file is missing.
 const shots = import.meta.glob('/assets/tc-tommy-screenshot.png', { eager: true, query: '?url', import: 'default' });
 const screenshotUrl = Object.values(shots)[0] || null;
+// Problem slide (2): blurred inbox screenshot. Imported so the offline single file inlines it.
+const inbox = import.meta.glob('/assets/inbox-overload.png', { eager: true, query: '?url', import: 'default' });
+const inboxUrl = Object.values(inbox)[0] || null;
 
 let d = 0; // reveal-order counter
 const rv = (extra = '') => `rv${extra ? ' ' + extra : ''}" style="--d:${d++}`;
@@ -32,7 +35,21 @@ const layouts = {
       <p class="hook-line ${rv()}">${esc(s.line)}</p>
     </div>`,
 
-  problem: (s) => `
+  pain: (s) => `
+    <div class="col-left">
+      ${kicker(s)}${title(s)}
+      ${items(s.items)}
+      <p class="pain-close ${rv()}">${esc(s.close)}</p>
+    </div>
+    ${inboxUrl
+      ? `<figure class="inbox-shot ${rv()}">
+           <img src="${inboxUrl}" alt="Blurred screenshot of a college email inbox showing 4,432 unread messages">
+           <figcaption>${esc(s.caption)}</figcaption>
+         </figure>`
+      : ''}
+    ${source(s)}`,
+
+  bot: (s) => `
     <div class="col-left">
       ${kicker(s)}${title(s)}
       <div class="stat-lines">${lines(s.lines, 'line big')}</div>
@@ -132,6 +149,7 @@ const layouts = {
   built: (s) => `
     <div class="full">
       ${kicker(s)}${title(s)}
+      ${s.subLines ? `<div class="sublines ${rv()}">${s.subLines.map((l) => `<span>${icon(l.icon)}${esc(l.text)}</span>`).join('')}</div>` : ''}
       <div class="flow ${rv()}">
         ${s.flow.map((f, i) => `${i ? `<span class="flow-arrow">${icon('arrow')}</span>` : ''}<div class="flow-node ${i === 1 ? 'hl' : ''}">${i === 1 ? logo(44) : icon(f.icon)}<span>${esc(f.name)}</span></div>`).join('')}
         <span class="flow-arrow">${icon('arrow')}</span>

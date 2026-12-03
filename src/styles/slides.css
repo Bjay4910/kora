@@ -120,8 +120,21 @@
 .tagline { font-family: var(--serif); font-style: italic; font-size: 92px; font-weight: 400; margin: 36px 0 22px; letter-spacing: -0.01em; line-height: 1; }
 .hook-line { font-size: 22px; font-weight: 600; color: var(--text-dim); margin: 0; letter-spacing: 0.26em; text-transform: uppercase; }
 
-/* ---------- 2. problem ---------- */
-.layout-problem .col-left { max-width: 860px; }
+/* ---------- 2. problem: too many apps + blurred inbox ---------- */
+.layout-pain .col-left { max-width: 1160px; }
+.layout-pain .title { margin-bottom: 34px; }
+.layout-pain .items { gap: 18px; }
+.layout-pain .items li { font-size: 31px; gap: 22px; }
+.layout-pain .ib { width: 60px; height: 60px; border-radius: 18px; }
+.layout-pain .ib .ic { width: 28px; height: 28px; }
+.pain-close { font-family: var(--serif); font-style: italic; font-size: 46px; line-height: 1.1; margin: 40px 0 0; color: var(--text); }
+.inbox-shot { position: absolute; right: 120px; top: 90px; bottom: 110px; margin: 0; display: flex; flex-direction: column; align-items: center; gap: 18px; }
+.inbox-shot img { display: block; height: calc(100% - 60px); width: auto; border-radius: 24px; transform: rotate(2deg); box-shadow: 0 0 0 1px var(--hair-strong), 0 40px 90px -30px rgba(0, 0, 0, 0.8); }
+.inbox-shot figcaption { background: rgba(var(--midnight-rgb), 0.85); border: 1px solid var(--hair); border-radius: 999px; padding: 8px 18px; font-size: 18px; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: var(--text-dim); }
+
+/* ---------- 10. TC bot evidence: survey numbers, quotes, screenshot ---------- */
+.layout-bot .col-left { max-width: 860px; }
+.layout-bot .title { font-size: 76px; }
 .stat-lines .line.big { margin-bottom: 8px; }
 .quotes { display: grid; gap: 22px; margin-top: 36px; }
 .quote {
@@ -345,7 +358,10 @@
 .laptop .mb { font-size: 26px; max-width: 80%; }
 
 /* ---------- 7. built ---------- */
-.layout-built .title { margin-bottom: 30px; }
+.layout-built .title { margin-bottom: 14px; }
+.sublines { display: flex; gap: 50px; margin: 0 0 28px; font-size: 28px; font-weight: 500; color: var(--lavender); }
+.sublines span { display: inline-flex; align-items: center; gap: 12px; }
+.sublines .ic { width: 30px; height: 30px; stroke-width: 1.7; }
 .flow { display: flex; align-items: center; gap: 14px; margin-bottom: 36px; }
 .flow-node {
   width: 180px;
@@ -367,7 +383,8 @@
 /* the "Kora" node: violet-to-ink gradient with a champagne hairline */
 .flow-node.hl { background: linear-gradient(150deg, var(--violet-start) 0%, var(--violet) 35%, var(--midnight) 100%) var(--violet-deep); color: var(--white); border-color: rgba(var(--champagne-rgb), 0.75); box-shadow: 0 30px 60px -24px rgba(0, 0, 0, 0.8); }
 .flow-arrow .ic { width: 36px; height: 36px; color: var(--text-muted); stroke-width: 1.5; }
-.connectors { display: grid; grid-template-columns: repeat(5, auto); gap: 10px; }
+.connectors { display: flex; flex-wrap: wrap; gap: 10px; max-width: 1040px; }
+.connectors span { white-space: nowrap; }
 .connectors span {
   font-size: 28px;
   font-weight: 500;

@@ -1,7 +1,7 @@
 // ============================================================================
 // EVERYTHING SPECIFIC TO ONE COLLEGE LIVES HERE.
 // To pitch Kora to another college, edit this file only.
-// `sample` is fake demo data (fake student, menu, professor). No real student data.
+// `sample` is fake demo data (fake user, menu, professor). No real student data.
 // ============================================================================
 
 export const campus = {
@@ -35,8 +35,8 @@ export const sample = {
     code: 'ECON 201',
     assignment: 'Problem Set 4',
     due: 'Thursday 11:59 pm',
-    professor: 'Prof. Rivera (sample)',
-    professorEmail: 'rivera@example.edu',
+    professor: 'Prof. Cragen (sample)',
+    professorEmail: 'cragen@example.edu',
   },
 
   // Saved on the phone, so it answers in airplane mode.
@@ -68,6 +68,16 @@ export const sample = {
     { name: 'Open mic night (sample)', time: '8:30 pm' },
   ],
 
+  // "Summarize my emails": three things that matter from a full inbox.
+  inbox: {
+    unread: '4,432',
+    items: [
+      { icon: 'book', text: 'Prof. Cragen: ECON 201 Problem Set 4 due Thursday 11:59 pm' },
+      { icon: 'food', text: 'Dining Hall: Saturday brunch moves to 10 am - 1 pm' },
+      { icon: 'bus', text: 'Shuttle: weekend store run now leaves at 2 pm' },
+    ],
+  },
+
   safetyAlert: 'Snow: campus opens at 10 am tomorrow (sample alert via Terrier Safe)',
 };
 
@@ -75,5 +85,5 @@ export const emailDraft = {
   to: `${sample.course.professor} <${sample.course.professorEmail}>`,
   subject: `Missing class Thursday - ${sample.course.code}`,
   body:
-    'Hi Professor Rivera,\n\nI will not be able to attend class on Thursday. I will review the slides and get notes from a classmate. Could I stop by office hours on Friday?\n\nThank you,\nAlex',
+    'Hi Professor Cragen,\n\nI will not be able to attend class on Thursday. I will review the slides and get notes from a classmate. Could I stop by office hours on Friday?\n\nThank you,\nAlex',
 };

@@ -6,12 +6,14 @@ import { icon } from '../deck/icons.js';
 
 const K = brand.name;
 const EMAIL_TEXT = "Email my professor I'll miss class";
+const SUMMARY_TEXT = 'Summarize my emails';
 
 // Suggestions, in demo order. `online` chips show only online, `offline` chips only in airplane mode.
 const CHIPS = [
   { id: 'hi', label: `Hi ${K}`, send: `Hi ${K}`, online: true },
   { id: 'econ', label: 'Behind on econ + stressed', send: "I'm behind on econ homework and stressed", online: true },
   { id: 'dining', label: "What's for dinner?", send: "What's for dinner tonight?", online: true },
+  { id: 'summary', label: SUMMARY_TEXT, send: SUMMARY_TEXT, online: true },
   { id: 'email', label: EMAIL_TEXT, send: EMAIL_TEXT, online: true },
   { id: 'study', label: '3 hours of studying', event: 'study', online: true },
   { id: 'plane-on', label: 'Turn on airplane mode', event: 'plane', online: true },
@@ -32,6 +34,7 @@ const SOURCES = [
   { id: 'canvas', name: 'Canvas (sample)' },
   { id: 'dining', name: 'Dining menu (sample)' },
   { id: 'email', name: 'Email (simulated)' },
+  { id: 'inbox', name: 'Inbox (sample)' },
   { id: 'calendar', name: 'Calendar (sample)' },
   { id: 'wellbeing', name: 'Wellbeing nudges (opt-in)' },
   { id: 'device', name: 'Saved on this phone (offline)' },
@@ -50,6 +53,7 @@ const RX = {
   left: /\b(left|decrease|decreases|down|less|shrinks?|falls?|drops?|lower)\b/,
   up: /\b(up|rise|rises|increase|increases|higher|more expensive|goes up)\b/,
   dining: /\b(dinner|lunch|breakfast|dining|food|menu|eat|hungry|cafeteria)\b/,
+  summary: /\b(summari[sz]e|summary|catch me up|inbox|unread)\b/,
   email: /\b(email|e-mail|professor|miss class|missing class|absent)\b/,
   laundry: /\b(laundry|washer|washers|dryer|dryers)\b/,
   events: /\b(events?|tonight|game|club|happening)\b/,
@@ -105,6 +109,7 @@ export function createDemo({ onClose } = {}) {
             <li>Say hi</li>
             <li>Econ stress: memory + guiding questions</li>
             <li>Dinner: menu and closing time</li>
+            <li>Summarize my emails: 3 bullets</li>
             <li>Email professor: approve first</li>
             <li>3 hours of studying: wellbeing nudge</li>
             <li>Airplane mode: saved schedule, queued email</li>
@@ -129,7 +134,7 @@ export function createDemo({ onClose } = {}) {
           </div>
           <header class="pf-head">
             ${logo(40)}
-            <div class="pf-title"><b>${esc(K)}</b><small>Student assistant</small></div>
+            <div class="pf-title"><b>${esc(K)}</b><small>Campus assistant</small></div>
             <button class="pf-icon" data-do="memory" aria-label="Manage memory">${icon('memory')}</button>
             <button class="pf-sos" data-do="sos" aria-label="Emergency (simulated)">SOS</button>
           </header>
@@ -312,6 +317,10 @@ export function createDemo({ onClose } = {}) {
         state.memoryOn && state.memory.some((m) => m.id === 'm3') ? 'You like vegetarian options, so I marked them. 🍝' : 'Enjoy dinner!',
       ], { sources: state.memoryOn ? ['dining', 'memory'] : ['dining'], after: focusNextChip });
     }
+    if (RX.summary.test(t)) {
+      state.used.add('summary');
+      return kora([() => inboxCard()], { sources: ['inbox', 'email'], after: focusNextChip });
+    }
     if (RX.email.test(t)) {
       state.used.add('email');
       return kora(['Here is a draft. I will only send it if you approve.', () => emailCard()], { sources: ['email', 'canvas'] });
@@ -370,6 +379,13 @@ export function createDemo({ onClose } = {}) {
       <div class="card-h">${icon('food')}<b>${esc(d.place)}</b><span class="tag">${esc(d.meal)} ${esc(d.hours)}</span></div>
       <ul class="menu">${d.items.map((it) => `<li><span>${esc(it.name)}</span>${it.tag ? `<em>${esc(it.tag)}</em>` : ''}</li>`).join('')}</ul>
       <div class="card-f">${icon('alert')}<span>Closes at <b>${esc(d.closesAt)}</b> · ${d.minutesLeft} min left</span></div>`, saved ? 'saved' : '');
+  }
+
+  function inboxCard() {
+    const ib = S.inbox;
+    return card(`
+      <div class="card-h">${icon('inbox')}<b>Your inbox, summarized</b><span class="tag">${esc(ib.unread)} unread</span></div>
+      <ul class="today">${ib.items.map((it) => `<li>${icon(it.icon)}<span>${esc(it.text)}</span></li>`).join('')}</ul>`, 'summary');
   }
 
   function emailCard() {
